@@ -5,13 +5,13 @@ import { IconButton, LinkButton, Notice } from '../ui'
 export type Toast = { title: string; text?: string; bad?: boolean; action?: { label: string; run: () => void } }
 const ToastContext = createContext<((toast: Toast) => void) | null>(null)
 
-/** Aviso passageiro no rodapé. Some em 6 segundos; erros ficam até serem fechados. */
+/** Aviso passageiro no rodapé. Some em 6 segundos, ou em 3 se for só o título; erros ficam até serem fechados. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null)
   const show = useCallback((t: Toast) => setToast(t), [])
   useEffect(() => {
     if (!toast || toast.bad) return
-    const timer = setTimeout(() => setToast(null), 6000)
+    const timer = setTimeout(() => setToast(null), toast.text || toast.action ? 6000 : 3000)
     return () => clearTimeout(timer)
   }, [toast])
   return (

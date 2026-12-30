@@ -12,7 +12,7 @@ import { progress } from '../../domain/progress'
 import { createSampleDeck } from '../../services/sample'
 import { Button, Cover, LinkButton } from '../../ui'
 import { describeNext, describeToday, goalTiles, sumCounts } from './today'
-import { LoadError, useLoad } from './useLoad'
+import { LoadError, useLoad } from '../../app/useLoad'
 import './decks.css'
 
 const advanceBy = 10
@@ -117,7 +117,7 @@ function TodayPanel({ decks, today }: { decks: Deck[]; today: Awaited<ReturnType
               <Button kind="sun" size="lg" onClick={() => go({ name: 'study' })}>
                 Estudar agora
               </Button>
-              <ModeMenu counts={today.counts} />
+              <ModeMenu />
             </>
           )}
           {action === 'advance' && (
@@ -141,8 +141,23 @@ function TodayPanel({ decks, today }: { decks: Deck[]; today: Awaited<ReturnType
   )
 }
 
-function ModeMenu({ counts }: { counts: StudyCount[] | null }) {
+function ModeMenu() {
   const { go } = useRouter()
+  const { dayStartHour } = useSettings().settings
+  const { data: counts } = useLoad(
+    useCallback(async () => {
+      const day = dayRange(Date.now(), dayStartHour)
+      // Um modo que falhe fica sem número, mas continua disponível.
+      return Promise.all(
+        allModes.map((mode) =>
+          api.studyCounts(day, mode).then(
+            (c) => sumCounts(c),
+            () => null,
+          ),
+        ),
+      )
+    }, [dayStartHour]),
+  )
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -172,8 +187,8 @@ function ModeMenu({ counts }: { counts: StudyCount[] | null }) {
       </button>
       {open && (
         <ul ref={list}>
-          {allModes.map((mode) => {
-            const count = counts && sumCounts(counts, { mode })
+          {allModes.map((mode, i) => {
+            const count = counts?.[i] ?? null
             return (
               <li key={mode}>
                 <button type="button" disabled={count === 0} onClick={() => go({ name: 'study', mode })}>

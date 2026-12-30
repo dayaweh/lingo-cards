@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { api, toAppError, type AppError, type Voice } from '../../api'
+import { api, toAppError, type AppError, type Voice } from '../api'
 
 export type VoiceDownload =
   | { status: 'downloading'; received: number; total: number }
@@ -54,6 +54,8 @@ export function downloadVoice(voice: Voice): Promise<boolean> {
   running.set(voice.id, current)
   return current
 }
+
+export const voiceDownload = (voiceId: string): VoiceDownload | undefined => downloads[voiceId]
 
 export async function cancelVoiceDownload(voiceId: string) {
   // Se o pedido falhar, o download continua e a tela segue mostrando o andamento.

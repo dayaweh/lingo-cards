@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Languages, Trash, Volume2 } from 'lucide-react'
 import { api, toAppError, type AppError, type Card, type CardInput, type Deck, type Voice } from '../../api'
+import { useLeaveGuard } from '../../app/LeaveGuard'
 import { useRouter } from '../../app/router'
 import { useSettings } from '../../app/settings'
 import { TopBar } from '../../app/TopBar'
 import { languageName } from '../../domain/languages'
-import { Button, Dialog, LinkButton, Notice, SpeakButton, TextArea, TextField } from '../../ui'
-import { findDeck, LoadError, useLoad } from '../decks/useLoad'
+import { Button, LinkButton, Notice, SpeakButton, TextArea, TextField } from '../../ui'
+import { findDeck, LoadError, useLoad } from '../../app/useLoad'
 import { DeleteCard } from './DeleteCard'
 import { TranslationConsent, TranslationError } from './translation'
 import './cards.css'
@@ -57,7 +58,7 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
   const [failure, setFailure] = useState<AppError>()
   const [saving, setSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
-  const [asking, setAsking] = useState<'leave' | 'delete'>()
+  const [deleting, setDeleting] = useState(false)
   const [translating, setTranslating] = useState(false)
   const [consent, setConsent] = useState(false)
   const [translationError, setTranslationError] = useState<AppError>()
@@ -68,6 +69,7 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
   const voice = voices?.find((v) => v.id === deck.voiceId)
   const canSpeak = !!deck.voiceId && (!voices || !!voice?.installed)
   const dirty = (Object.keys(fields) as (keyof Fields)[]).some((k) => fields[k] !== saved[k])
+  const { askToLeave, leaveDialog } = useLeaveGuard(dirty, 'O que você mudou neste cartão será perdido.')
 
   const focus = (name: keyof Fields) => body.current?.querySelector<HTMLElement>(`[name=${name}]`)?.focus()
   const bind = (name: keyof Fields) => ({
@@ -165,7 +167,7 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
       className="form-flow"
       role="presentation"
       onKeyDown={(e) => {
-        if (e.key !== 'Enter' || !e.ctrlKey || e.repeat || asking) return
+        if (e.key !== 'Enter' || !e.ctrlKey || e.repeat || deleting || leaveDialog) return
         e.preventDefault()
         void save()
       }}
@@ -252,36 +254,21 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
       </main>
       <footer className="form-footer">
         {card ? (
-          <LinkButton tone="danger" icon={Trash} onClick={() => setAsking('delete')}>
+          <LinkButton tone="danger" icon={Trash} onClick={() => setDeleting(true)}>
             Excluir cartão
           </LinkButton>
         ) : (
           <output className="muted">{justSaved && 'Cartão salvo. '}Ctrl + Enter salva e abre o próximo</output>
         )}
-        <LinkButton className="push" onClick={() => (dirty ? setAsking('leave') : back())}>
+        <LinkButton className="push" onClick={askToLeave}>
           Cancelar
         </LinkButton>
         <Button disabled={saving} onClick={save}>
           {card ? 'Salvar' : 'Salvar e criar outro'}
         </Button>
       </footer>
-      {asking === 'delete' && card && <DeleteCard card={card} onClose={() => setAsking(undefined)} onDeleted={back} />}
-      {asking === 'leave' && (
-        <Dialog
-          title="Sair sem salvar?"
-          onClose={() => setAsking(undefined)}
-          actions={
-            <>
-              <LinkButton onClick={back}>Sair sem salvar</LinkButton>
-              <Button size="sm" onClick={() => setAsking(undefined)}>
-                Continuar editando
-              </Button>
-            </>
-          }
-        >
-          <p className="muted">O que você mudou neste cartão será perdido.</p>
-        </Dialog>
-      )}
+      {deleting && card && <DeleteCard card={card} onClose={() => setDeleting(false)} onDeleted={back} />}
+      {leaveDialog}
     </div>
   )
 }

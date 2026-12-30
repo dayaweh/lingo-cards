@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api } from '../../api'
 import HomePage from './HomePage'
-import { deck, destination, mockApi, renderPage } from './testing'
+import { deck, destination, mockApi, renderPage } from '../../app/testing'
 
 const user = userEvent.setup()
 
@@ -23,10 +23,11 @@ it('avisa quando o exemplo não pode ser criado', async () => {
 it('mostra a contagem de cada baralho e o menu de modos', async () => {
   mockApi({
     listDecks: async () => [deck(1), deck(2, { name: 'Em dia' })],
-    studyCounts: async () => [
-      { deckId: 1, mode: 'read', count: 5 },
-      { deckId: 1, mode: 'listen', count: 2 },
-    ],
+    studyCounts: async (_, mode) =>
+      [
+        { deckId: 1, mode: 'read' as const, count: 5 },
+        { deckId: 1, mode: 'listen' as const, count: 2 },
+      ].filter((c) => !mode || c.mode === mode),
   })
   renderPage(<HomePage />)
   expect(await screen.findByText('7 para hoje')).toBeTruthy()

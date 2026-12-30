@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api, type Card } from '../../api'
-import { card, deck, destination, mockApi, renderPage } from '../decks/testing'
+import { card, deck, destination, mockApi, renderPage } from '../../app/testing'
 import DeckPage from './DeckPage'
 
 const user = userEvent.setup()

@@ -146,8 +146,8 @@ impl Piper {
             .arg(tuned("noise_w", 0.8).to_string());
         let errors = run(command, &format!("{text}\n"), TIMEOUT)?;
         fs::read(&part.0).ok().and_then(|b| to_pcm16(&b)).ok_or_else(|| {
-            let message = format!("O motor de voz não gerou áudio para este texto. {errors}");
-            AppError::new(ErrorCode::Internal, message.trim_end())
+            eprintln!("piper: {errors}");
+            AppError::new(ErrorCode::Internal, "O motor de voz não gerou áudio para este texto.")
         })
     }
 }
@@ -200,7 +200,8 @@ fn run(mut command: Command, input: &str, timeout: Duration) -> Result<String> {
     };
     let errors = errors.join().unwrap_or_default();
     if !status.success() {
-        return Err(failed(format!("O motor de voz falhou: {errors}")));
+        eprintln!("piper: {errors}"); // traz caminhos do computador; não vai para a tela
+        return Err(failed("O motor de voz falhou. Tente de novo ou baixe a voz outra vez.".into()));
     }
     Ok(errors)
 }
@@ -298,10 +299,10 @@ mod tests {
     #[test]
     #[cfg(windows)]
     fn caminho_relativo_esconde_o_nome_do_usuario() {
-        let engine = Path::new(r"C:\Users\Dã Иван\AppData\Local\Lingo Cards\piper");
-        let voice = Path::new(r"C:\Users\Dã Иван\AppData\Local\dados\voices\a.onnx");
+        let engine = Path::new(r"C:\Users\João Иван\AppData\Local\Lingo Cards\piper");
+        let voice = Path::new(r"C:\Users\João Иван\AppData\Local\dados\voices\a.onnx");
         assert_eq!(relative(engine, voice), Path::new(r"..\..\dados\voices\a.onnx"));
-        let verbatim = Path::new(r"\\?\C:\Users\Dã Иван\AppData\Local\Lingo Cards\piper");
+        let verbatim = Path::new(r"\\?\C:\Users\João Иван\AppData\Local\Lingo Cards\piper");
         assert_eq!(relative(verbatim, voice), Path::new(r"..\..\dados\voices\a.onnx"));
         assert_eq!(relative(engine, Path::new(r"D:\a.onnx")), Path::new(r"D:\a.onnx"));
     }
@@ -500,7 +501,8 @@ mod tests {
         assert!(start.elapsed() < Duration::from_secs(5));
         let mut failing = Command::new("cmd");
         failing.args(["/c", "echo motivo 1>&2 & exit 3"]);
-        assert!(run(failing, "", TIMEOUT).unwrap_err().message.ends_with("motivo"));
+        let message = run(failing, "", TIMEOUT).unwrap_err().message;
+        assert!(message.contains("falhou") && !message.contains("motivo"), "{message}");
     }
 
     /// As nove vozes da prova original, lidas da pasta do app (baixa as que faltarem). Os áudios vão para uma

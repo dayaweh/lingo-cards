@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api, AppError } from '../../api'
 import DeckFormPage from './DeckFormPage'
-import { deck, destination, mockApi, renderPage, voice } from './testing'
+import { deck, destination, mockApi, renderPage, voice } from '../../app/testing'
 
 const user = userEvent.setup()
 const voices = [voice('en_US-kristin-medium', 'en-US'), voice('es_MX-ald-medium', 'es-MX', false)]
@@ -24,7 +24,13 @@ it('cria com a voz não instalada e baixa sem travar', async () => {
 
   expect(await destination()).toEqual({ name: 'deck', deckId: 7 })
   expect(api.createDeck).toHaveBeenCalledWith(
-    expect.objectContaining({ name: 'Viagem', locale: 'es-MX', voiceId: 'es_MX-ald-medium', coverWord: '¡hola!' }),
+    expect.objectContaining({
+      name: 'Viagem',
+      locale: 'es-MX',
+      voiceId: 'es_MX-ald-medium',
+      coverWord: '¡hola!',
+      modes: ['read'],
+    }),
   )
   await user.click(await screen.findByRole('button', { name: 'Baixar de novo' }))
   expect(downloadVoice).toHaveBeenCalledTimes(2)
