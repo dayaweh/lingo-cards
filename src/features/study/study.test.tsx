@@ -109,6 +109,14 @@ describe('teclado', () => {
     expect(heading()).toBe('phrase 1')
   })
 
+  it('clicar em Ouvir não tira do Espaço a ação de mostrar a resposta', async () => {
+    await open({ items: [item(1)] })
+    await user.click(screen.getByRole('button', { name: 'Ouvir' }))
+    await press(' ')
+    expect(spoken()).toHaveLength(1)
+    expect(heading()).toBe('tradução 1')
+  })
+
   it('R ouve, D e Shift+R falam devagar, com Ctrl não', async () => {
     await open({ items: [item(1)] })
     await press('r')

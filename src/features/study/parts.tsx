@@ -81,7 +81,7 @@ export function textSize(text: string, base: number): CSSProperties {
   ]
   const scale = steps.find(([length]) => text.length <= length)?.[1] ?? 0.34
   const longestWord = Math.max(1, ...text.split(/\s+/).map((w) => w.length))
-  const size = Math.max(22, Math.min(base * scale, 1000 / (0.58 * longestWord)))
+  const size = Math.max(19, Math.min(base * scale, 1000 / (0.58 * longestWord)))
   return { '--size': Math.round(size) } as CSSProperties
 }
 

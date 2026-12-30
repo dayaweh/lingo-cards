@@ -15,8 +15,7 @@
 }
 .study h1 {
   /* Acompanha a janela quando ela é menor que a do desenho. */
-  font-size: min(var(--size) * 1px, var(--size) * 100vw / 1200, var(--size) * 100vh / 760);
-  letter-spacing: 0;
+  font-size: max(24px, min(var(--size) * 1px, var(--size) * 100vw / 1200, var(--size) * 100vh / 760));
   overflow-wrap: anywhere;
 }
 .study-header {
@@ -66,10 +65,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: min(56px, 7vh) var(--edge) 24px;
+  padding: min(56px, 7.4vh) var(--edge) 24px;
 }
+
 .study-main.scroll {
   overflow-y: auto;
+  scrollbar-color: var(--line) transparent;
 }
 .study-main > * {
   flex: none;
@@ -107,12 +108,15 @@
   min-height: 60px;
   width: 100%;
   overflow-y: auto;
+  scrollbar-color: var(--stage-chip) transparent;
 }
 .front h1 {
+  /* Espaço para as letras que descem, senão a área rolaria à toa. */
+  padding-bottom: 0.08em;
   max-width: 1010px;
 }
 .front-hint {
-  margin-top: min(28px, 3.5vh);
+  margin-top: min(22px, 2.9vh);
   max-width: 800px;
   font-size: 21px;
   font-weight: 500;
@@ -120,7 +124,7 @@
 }
 .audio,
 .missing-voice {
-  margin-top: min(42px, 5vh);
+  margin-top: min(42px, 5.6vh);
 }
 .audio-row {
   display: flex;
@@ -189,25 +193,29 @@
 }
 .front.dictation .study-main {
   overflow-y: auto;
+  scrollbar-color: var(--stage-chip) transparent;
+}
+.front.dictation .hear,
+.front.dictation .slow {
+  height: min(104px, 13.7vh);
 }
 .front.dictation .front-text {
   flex: none;
   overflow: visible;
 }
-.dictation .audio {
-  margin-top: min(43px, 4vh);
+.front.dictation .audio {
+  margin-top: min(37px, 4.9vh);
 }
 .dictation-field {
   width: 100%;
-  margin-top: min(55px, 4.5vh);
+  margin-top: min(55px, 5vh);
 }
 .dictation-field textarea {
   display: block;
   width: 100%;
   field-sizing: content;
-  min-height: 112px;
   max-height: 210px;
-  padding: 30px 28px;
+  padding: min(30px, 3.4vh) 28px;
   border: 0;
   border-radius: 18px;
   background: #fff;
@@ -324,12 +332,13 @@
 }
 .example-phrase {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
   font-size: 23px;
   font-weight: 700;
 }
 .example-phrase p {
+  align-self: center;
   min-width: 0;
 }
 .details .muted {
@@ -406,7 +415,7 @@
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  margin-top: min(100px, 9vh);
+  margin-top: min(96px, 12.6vh);
 }
 .phrase-pair > div {
   min-width: 0;
@@ -504,7 +513,7 @@
 }
 .finish .study-main {
   position: relative;
-  padding-top: min(110px, 14vh);
+  padding-top: min(114px, 15vh);
 }
 .finish.nothing .study-main {
   padding-top: min(40px, 5vh);
@@ -530,7 +539,7 @@
   gap: 12px;
   width: 100%;
   max-width: 1068px;
-  margin: min(44px, 5vh) 0 min(60px, 7vh);
+  margin: min(44px, 5.8vh) 0 min(60px, 7.9vh);
 }
 .goal span {
   flex: 1;
@@ -545,7 +554,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 64px;
-  margin: min(84px, 9vh) 0 0;
+  margin: min(80px, 10.5vh) 0 0;
 }
 .totals > div {
   display: flex;
@@ -565,7 +574,7 @@
 }
 .hardest {
   max-width: 900px;
-  margin-top: min(46px, 5vh);
+  margin-top: min(46px, 6vh);
   font-size: 19px;
   overflow-wrap: anywhere;
 }
