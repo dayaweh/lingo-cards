@@ -127,7 +127,7 @@ export function Finish({ session, skipped, scope: { deckId, mode }, onMore }: Fi
             {left > 0 && goal}
             {day.today > 0 && ' Sua sequência já está garantida.'}
           </p>
-          <Segments className="goal" done={day.today} total={dailyGoal} />
+          <Segments className="goal-row" done={day.today} total={dailyGoal} />
           {more > 0 && (
             <Button kind="sun" size="lg" onClick={() => onMore(more)}>
               Aprender mais {more}

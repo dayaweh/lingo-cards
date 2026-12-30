@@ -5,8 +5,9 @@ import { card, deck, destination, mockApi, renderPage } from '../../app/testing'
 import DeckPage from './DeckPage'
 
 const user = userEvent.setup()
-let intersect: () => void
+let intersect: (() => void) | undefined
 beforeEach(() => {
+  intersect = undefined
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -68,7 +69,9 @@ it('mostra listas grandes aos poucos', async () => {
   renderPage(<DeckPage deckId={1} />)
   await screen.findByText('frase 0')
   expect(screen.getAllByRole('listitem')).toHaveLength(100)
-  act(() => intersect())
+  // O observador nasce num efeito, logo depois de a lista aparecer.
+  await waitFor(() => expect(intersect).toBeDefined())
+  act(() => intersect!())
   expect(screen.getAllByRole('listitem')).toHaveLength(200)
 })
 

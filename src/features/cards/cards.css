@@ -63,6 +63,14 @@
   right: 4px;
   top: 4px;
 }
+@media (max-width: 1050px) {
+  .card-tools {
+    flex-wrap: wrap;
+  }
+  .search {
+    flex: 1 1 100%;
+  }
+}
 .card-list {
   margin-top: 18px;
 }
@@ -280,7 +288,7 @@
   margin: 6px 0 24px;
 }
 .paste-page > :is(.consent, .notice) {
-  margin-top: 16px;
+  margin-bottom: 16px;
 }
 .paste-box {
   height: 430px;
