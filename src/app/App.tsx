@@ -1,7 +1,8 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react'
+import { useReminderSync } from '../services/reminders'
 import { Button } from '../ui'
 import { RouterProvider, useRouter, type Route } from './router'
-import { SettingsProvider } from './settings'
+import { SettingsProvider, useSettings } from './settings'
 import { ToastProvider } from './toast'
 
 const HomePage = lazy(() => import('../features/decks/HomePage'))
@@ -75,10 +76,16 @@ function CurrentPage() {
   )
 }
 
+function Reminders() {
+  useReminderSync(useSettings().settings)
+  return null
+}
+
 export function App() {
   return (
     <ToastProvider>
       <SettingsProvider>
+        <Reminders />
         <RouterProvider>
           <CurrentPage />
         </RouterProvider>
