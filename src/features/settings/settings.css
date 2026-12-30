@@ -1,0 +1,37 @@
+.settings .columns {
+  display: flex;
+  align-items: flex-start;
+  gap: 56px;
+  margin-top: 26px;
+}
+.settings .columns > section {
+  flex: 1;
+  min-width: 0;
+}
+.settings .control.sm {
+  min-width: 150px;
+}
+.settings .segmented {
+  width: 360px;
+}
+.settings a {
+  color: var(--link);
+}
+.settings a.btn,
+.settings a.link-btn {
+  text-decoration: none;
+}
+.settings .setting > strong,
+.settings .setting > .muted {
+  text-align: right;
+}
+
+/* Na janela mínima, as abas cedem espaço aos ajustes. */
+@media (max-width: 1040px) {
+  .settings .columns {
+    gap: 32px;
+  }
+  .settings .side-nav {
+    width: 210px;
+  }
+}
