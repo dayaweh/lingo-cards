@@ -1,0 +1,117 @@
+.stats h1 {
+  font-size: 56px;
+}
+.stats .lead {
+  margin: 10px 0 34px;
+  font-size: 19px;
+  color: var(--muted);
+}
+.stats .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 640fr) minmax(0, 372fr);
+  gap: clamp(40px, 6.4vw, 76px);
+}
+.stats h2 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.stats .week h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* As barras medem frações desta altura; os números ficam acima delas e os dias abaixo. */
+.stats .plot {
+  --plot: clamp(200px, 100vh - 435px, 325px);
+  position: relative;
+  height: var(--plot);
+  margin: 50px 0 44px;
+}
+.stats .goal-line {
+  position: absolute;
+  inset-inline: 0;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: right;
+  color: var(--muted);
+}
+.stats .week ol {
+  position: relative;
+  display: flex;
+  gap: 4.13%;
+  height: 100%;
+  margin-right: 14.06%;
+}
+.stats .week li {
+  flex: 1;
+  height: 100%;
+  font-weight: 500;
+  font-size: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.stats .week .bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  margin-bottom: 10px;
+}
+.stats .week .bar b {
+  align-self: center;
+  margin-bottom: 4px;
+  padding-inline: 3px;
+  background: var(--bg);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.stats .week .bar div {
+  flex: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--link);
+}
+.stats .week .today {
+  font-weight: 800;
+  color: var(--ink);
+}
+.stats .week .today .bar div {
+  background: var(--sun);
+}
+
+.stats .rates {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.stats .rates strong {
+  display: block;
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+}
+.stats .rates p {
+  color: var(--muted);
+}
+.stats dl {
+  margin: 8px 0 0;
+}
+.stats dl div {
+  display: flex;
+  justify-content: space-between;
+  padding-block: 5px;
+  font-size: 18px;
+}
+.stats dt {
+  font-weight: 600;
+}
+.stats dd {
+  margin: 0;
+  font-weight: 800;
+}
