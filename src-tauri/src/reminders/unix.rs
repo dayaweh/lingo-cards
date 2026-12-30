@@ -63,7 +63,7 @@ fn due(reminders: &[Reminder], now: i64) -> Option<Reminder> {
 /// continue sendo às 19h depois de uma viagem; UTC no Linux.
 fn clock(ms: i64) -> i64 {
     if cfg!(target_os = "macos") {
-        ms + local(ms).tm_gmtoff as i64 * 1000
+        ms + local(ms).tm_gmtoff * 1000
     } else {
         ms
     }
