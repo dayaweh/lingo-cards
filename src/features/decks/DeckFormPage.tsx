@@ -33,7 +33,7 @@ import {
 } from '../../ui'
 import { downloadInBackground } from './downloadVoice'
 import { samplePhrase, suggestCover, voiceLabel } from './languageSamples'
-import { findDeck, LoadError, useLoad } from './useLoad'
+import { findDeck, LoadError, useLoad } from '../../app/useLoad'
 import './decks.css'
 
 type Props = { deckId?: number; kind?: DeckKind; locale?: string }
@@ -76,7 +76,7 @@ function DeckForm({ deck, voices, kind, locale }: { deck?: Deck; voices: Voice[]
       coverColor: 'blue',
       autoplay: false,
       newPerDay: 10,
-      modes: ['read', 'listen'],
+      modes: ['read'],
     }
   })
   // Enquanto a pessoa não mexe na capa, ela acompanha o idioma ou o nome.
@@ -163,7 +163,7 @@ function DeckForm({ deck, voices, kind, locale }: { deck?: Deck; voices: Voice[]
                   checked={c.value === color}
                   onChange={() => setOwnColor(c.value)}
                 />
-                <span style={{ background: `var(--cover-${c.value})` }} />
+                <span className={c.value} style={{ background: `var(--cover-${c.value})` }} />
               </label>
             ))}
           </div>

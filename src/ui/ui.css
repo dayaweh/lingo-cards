@@ -278,6 +278,13 @@ button {
   outline: 3px solid var(--link);
   outline-offset: -2px;
 }
+select.control {
+  appearance: none;
+  padding-right: 44px;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
 textarea.control {
   min-height: 150px;
   resize: vertical;
@@ -411,9 +418,9 @@ textarea.control {
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid var(--line);
-  border-radius: 16px;
-  background: var(--bg);
+  border: 2px solid var(--cover-line);
+  border-radius: 14px;
+  background: var(--face);
 }
 .cover::before {
   transform: translate(14px, 14px);
@@ -428,8 +435,10 @@ textarea.control {
   display: grid;
   place-items: center;
   padding: 0 10px;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--cover);
+  border: 2px solid var(--cover-edge, transparent);
+  background-clip: border-box;
   color: var(--cover-ink, #fff);
   font-weight: 800;
   overflow: hidden;
@@ -504,9 +513,11 @@ dialog.dialog::backdrop {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 28px;
+  /* Acima dos rodapés com botões. */
+  bottom: 136px;
   z-index: 10;
-  width: min(720px, calc(100vw - 48px));
+  width: max-content;
+  max-width: min(720px, calc(100vw - 48px));
   transform: translateX(-50%);
   box-shadow: 0 0 0 2px var(--line);
 }

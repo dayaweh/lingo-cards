@@ -10,6 +10,7 @@ import {
   type CreateCardsResult,
   type Deck,
   type DeckInput,
+  type Mode,
   type PickedText,
   type Reminder,
   type ReviewInput,
@@ -59,7 +60,7 @@ export const api = {
   listTags: (deckId: number) => call<string[]>('list_tags', { deckId }),
 
   studyQueue: (filter: StudyFilter, day: DayRange) => call<StudyItem[]>('study_queue', { filter, day }),
-  studyCounts: (day: DayRange) => call<StudyCount[]>('study_counts', { day }),
+  studyCounts: (day: DayRange, mode: Mode | null = null) => call<StudyCount[]>('study_counts', { day, mode }),
   recordReview: (review: ReviewInput) => call<void>('record_review', { review }),
   reviewLog: (since = 0) => call<ReviewLogEntry[]>('review_log', { since }),
 

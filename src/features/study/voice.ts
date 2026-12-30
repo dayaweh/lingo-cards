@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { api, toAppError, type Deck, type Voice, type VoiceProgress } from '../../api'
+import type { Deck, Voice } from '../../api'
 import { defaultVoice, languageName, regionName } from '../../domain/languages'
+import { useVoiceDownloads } from '../../services/voiceDownloads'
 
 /** Voz instalada do mesmo sotaque, de preferência a escolhida no baralho. Nunca de outra variante. */
 export function installedVoice(deck: Deck, voices: Voice[]): Voice | undefined {
@@ -26,27 +26,8 @@ export function accentName(locale: string): string {
   return `${languageName(locale).toLowerCase()} ${of} ${region}`
 }
 
+/** As vozes lidas ao abrir a sessão mais as que terminarem de baixar durante ela. */
 export function useVoices(initial: Voice[]) {
-  const [voices, setVoices] = useState(initial)
-  const [progress, setProgress] = useState<VoiceProgress | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  const download = async (voice: Voice) => {
-    setError(null)
-    setProgress({ voiceId: voice.id, received: 0, total: voice.sizeBytes })
-    let stopListening: (() => void) | undefined
-    try {
-      stopListening = await api.onVoiceProgress((p) => {
-        if (p.voiceId === voice.id) setProgress(p)
-      })
-      await api.downloadVoice(voice.id)
-      setVoices(await api.listVoices())
-    } catch (e) {
-      setError(toAppError(e).message)
-    } finally {
-      stopListening?.()
-      setProgress(null)
-    }
-  }
-  return { voices, progress, error, download }
+  const { downloads, download, cancel, isInstalled } = useVoiceDownloads()
+  return { voices: initial.map((v) => ({ ...v, installed: isInstalled(v) })), downloads, download, cancel }
 }

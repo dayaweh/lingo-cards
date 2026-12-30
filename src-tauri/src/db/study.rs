@@ -221,9 +221,13 @@ fn queue(conn: &Connection, filter: &StudyFilter, day: DayRange) -> Result<Vec<S
         .collect())
 }
 
-fn counts(conn: &Connection, day: DayRange) -> Result<Vec<StudyCount>> {
+fn counts(conn: &Connection, mode: Option<Mode>, day: DayRange) -> Result<Vec<StudyCount>> {
     let mut totals = BTreeMap::new();
-    for p in pick(conn, &StudyFilter::default(), day)? {
+    let filter = StudyFilter {
+        mode,
+        ..Default::default()
+    };
+    for p in pick(conn, &filter, day)? {
         *totals.entry((p.deck_id, p.mode as u8)).or_insert(0) += 1;
     }
     Ok(totals
@@ -311,10 +315,11 @@ pub fn study_queue(db: State<Db>, filter: StudyFilter, day: DayRange) -> Result<
     queue(&db.conn(), &filter, day)
 }
 
-/// Quantos itens `study_queue` traria, por baralho e modo. Zeros podem ser omitidos.
+/// Quantos itens `study_queue` traria com o mesmo `mode`, por baralho e modo. Zeros são omitidos.
+/// Um modo sozinho pode ter mais do que a sua parte no total: nele, os cartões novos começam por esse modo.
 #[tauri::command]
-pub fn study_counts(db: State<Db>, day: DayRange) -> Result<Vec<StudyCount>> {
-    counts(&db.conn(), day)
+pub fn study_counts(db: State<Db>, day: DayRange, mode: Option<Mode>) -> Result<Vec<StudyCount>> {
+    counts(&db.conn(), mode, day)
 }
 
 /// Grava a revisão e a nova agenda na mesma transação. Se `before` não for o estado atual, devolve `conflict`.
@@ -504,6 +509,16 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(ids(&conn, listen, TODAY), [(2, Listen)]);
+        // A contagem de um modo é a do que ele abre, não a sua parte no total.
+        let total = |mode| {
+            counts(&conn, mode, TODAY)
+                .unwrap()
+                .iter()
+                .map(|c| (c.mode, c.count))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(total(None), [(Read, 1)]);
+        assert_eq!(total(Some(Listen)), [(Listen, 1)]);
     }
 
     #[test]
@@ -633,7 +648,7 @@ mod tests {
 
         let started = std::time::Instant::now();
         let items = queue(&conn, &StudyFilter::default(), TODAY).unwrap();
-        let counted = counts(&conn, TODAY).unwrap();
+        let counted = counts(&conn, None, TODAY).unwrap();
         let elapsed = started.elapsed();
         println!("{} itens em {elapsed:?}", items.len());
         assert_eq!(items.len(), 4_080);

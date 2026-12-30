@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Languages } from 'lucide-react'
 import { api, toAppError, type AppError, type Deck } from '../../api'
+import { useLeaveGuard } from '../../app/LeaveGuard'
 import { useRouter } from '../../app/router'
 import { useSettings } from '../../app/settings'
 import { useToast } from '../../app/toast'
 import { TopBar } from '../../app/TopBar'
 import { plural } from '../../domain/format'
 import { Button, LinkButton, Notice } from '../../ui'
-import { findDeck, LoadError, useLoad } from '../decks/useLoad'
+import { findDeck, LoadError, useLoad } from '../../app/useLoad'
 import { frontKey, parseList, type PastedLine } from './pasteList'
 import { TranslationConsent, TranslationError } from './translation'
 import './cards.css'
@@ -31,7 +32,7 @@ export default function PasteListPage({ deckId }: { deckId: number }) {
 }
 
 function PasteList({ deck, existing }: { deck: Deck; existing: Set<string> }) {
-  const { back, replace } = useRouter()
+  const { replace } = useRouter()
   const { settings, update } = useSettings()
   const toast = useToast()
   const [text, setText] = useState('')
@@ -42,6 +43,7 @@ function PasteList({ deck, existing }: { deck: Deck; existing: Set<string> }) {
   const [translationError, setTranslationError] = useState<AppError>()
   const [failure, setFailure] = useState<AppError>()
   const [saving, setSaving] = useState(false)
+  const { askToLeave, leaveDialog } = useLeaveGuard(!!text.trim(), 'As frases que você colou serão perdidas.')
   const run = useRef(0)
   const field = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
@@ -160,7 +162,7 @@ function PasteList({ deck, existing }: { deck: Deck; existing: Set<string> }) {
       </main>
       <footer className="form-footer paste-footer">
         <output>{progress ? `Traduzindo ${progress.done + 1} de ${progress.total}` : text.trim() && summary}</output>
-        <LinkButton className="push" onClick={progress ? stop : back}>
+        <LinkButton className="push" onClick={progress ? stop : askToLeave}>
           {progress ? 'Parar' : 'Cancelar'}
         </LinkButton>
         {deck.locale && (
@@ -177,6 +179,7 @@ function PasteList({ deck, existing }: { deck: Deck; existing: Set<string> }) {
           {cards.length ? `Criar ${plural(cards.length, 'cartão', 'cartões')}` : 'Criar cartões'}
         </Button>
       </footer>
+      {leaveDialog}
     </>
   )
 }

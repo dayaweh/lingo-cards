@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { vi } from 'vitest'
-import { api, type Card, type Deck, type Voice } from '../../api'
-import { RouterProvider, useRouter, type Route } from '../../app/router'
-import { SettingsProvider } from '../../app/settings'
-import { ToastProvider } from '../../app/toast'
-import type { Settings } from '../../domain/settings'
+import { api, type Card, type Deck, type Voice } from '../api'
+import { RouterProvider, useRouter, type Route } from './router'
+import { SettingsProvider } from './settings'
+import { ToastProvider } from './toast'
+import type { Settings } from '../domain/settings'
 
 export const deck = (id: number, change: Partial<Deck> = {}): Deck => ({
   id,

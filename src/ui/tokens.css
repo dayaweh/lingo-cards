@@ -34,7 +34,11 @@
   --cover-sun: #ffd02e;
   --cover-coral: #e9573a;
   --cover-navy: #0c1b4d;
-  --cover-mint: #0b8a5f;
+  --cover-mint: #0e8a5f;
+
+  --navy-edge: transparent;
+  --cover-line: #9fb0df;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2356628a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --gutter: 56px;
   --r-s: 8px;
@@ -61,6 +65,8 @@
   --stage-deep: #0f2268;
   --stage-chip: #2d4dbd;
   --stage-dim: #2745ae;
-  --cover-navy: #2b386a;
+  --navy-edge: #3a4a86;
+  --cover-line: #3a4a86;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23a3aed2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
 }

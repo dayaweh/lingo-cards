@@ -8,7 +8,7 @@ import { megabytes, plural } from '../../domain/format'
 import { languageName, languageOf } from '../../domain/languages'
 import { useSpeech } from '../../services/speech'
 import { Button, Dialog, IconButton, LinkButton, Notice, TextField } from '../../ui'
-import { useVoiceDownloads } from './downloads'
+import { useVoiceDownloads } from '../../services/voiceDownloads'
 import { groupVoices, isSystemVoice, licenseUrl, sampleFor, voiceDetail } from './voiceInfo'
 import './voices.css'
 

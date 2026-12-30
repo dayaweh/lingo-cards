@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { api, AppError, type Card, type Deck, type Mode, type ReviewInput, type StudyItem, type Voice } from '../../api'
@@ -7,6 +7,7 @@ import { SettingsProvider } from '../../app/settings'
 import { ToastProvider } from '../../app/toast'
 import type { Settings } from '../../domain/settings'
 import { stopSpeech } from '../../services/speech'
+import { forgetVoiceDownload } from '../../services/voiceDownloads'
 import StudyPage from './StudyPage'
 
 const deck = (change: Partial<Deck> = {}) =>
@@ -41,6 +42,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   act(stopSpeech)
+  forgetVoiceDownload('us')
   vi.restoreAllMocks()
 })
 
@@ -197,7 +199,8 @@ describe('modos', () => {
 
   it('toca ao abrir só com autoplay', async () => {
     await open({ items: [item(1)], decks: [deck({ autoplay: true })] })
-    expect(spoken()).toEqual([['us', 'phrase 1', false]])
+    // O áudio sai num efeito, logo depois de a tela aparecer.
+    await waitFor(() => expect(spoken()).toEqual([['us', 'phrase 1', false]]))
   })
 
   it('Ditado: digita, ouve com Ctrl+R, confere com Enter e sugere a nota', async () => {

@@ -261,7 +261,7 @@ export function CardView({ item, deck, voices, progress, silent, unplayable, pau
 
 function MissingVoice({
   deck,
-  voices: { voices, progress, error, download },
+  voices: { voices, downloads, download, cancel },
   onSilent,
   onOpenVoices,
 }: {
@@ -271,6 +271,9 @@ function MissingVoice({
   onOpenVoices: () => void
 }) {
   const voice = voiceToDownload(deck, voices)
+  const state = voice && downloads[voice.id]
+  const progress = state?.status === 'downloading' ? state : null
+  const error = state?.status === 'failed' ? state.error.message : null
   return (
     <>
       <p className="front-hint">Falta a voz de {accentName(deck.locale!)}. O app não lê com sotaque de outro idioma.</p>
@@ -284,6 +287,11 @@ function MissingVoice({
         ) : (
           <Button kind="sun" size="lg" onClick={onOpenVoices}>
             Ver vozes
+          </Button>
+        )}
+        {voice && progress && (
+          <Button kind="stage" size="lg" onClick={() => void cancel(voice.id)}>
+            Cancelar
           </Button>
         )}
         {onSilent && (

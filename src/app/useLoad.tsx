@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppError, api, toAppError, type Deck } from '../../api'
-import { useRouter } from '../../app/router'
-import { LinkButton, Notice } from '../../ui'
+import { AppError, api, toAppError, type Deck } from '../api'
+import { useRouter } from './router'
+import { LinkButton, Notice } from '../ui'
 
 /** Lê dados ao abrir a tela e quando `load` mudar. Só a resposta do último pedido vale. */
 export function useLoad<T>(load: () => Promise<T>) {

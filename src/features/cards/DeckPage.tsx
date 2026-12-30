@@ -9,7 +9,7 @@ import { plural } from '../../domain/format'
 import { languageOf, localeName } from '../../domain/languages'
 import { Button, Cover, IconButton, LinkButton, Select, SpeakButton, Tag } from '../../ui'
 import { sumCounts } from '../decks/today'
-import { findDeck, LoadError, useLoad } from '../decks/useLoad'
+import { findDeck, LoadError, useLoad } from '../../app/useLoad'
 import { DeleteCard } from './DeleteCard'
 import './cards.css'
 

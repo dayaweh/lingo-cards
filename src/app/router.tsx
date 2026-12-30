@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import type { DeckKind, Mode } from '../api/types'
 import { stopSpeech } from '../services/speech'
 
@@ -25,11 +34,14 @@ type Router = {
   /** Troca a tela atual sem guardar no histórico (ex.: depois de salvar um formulário). */
   replace: (route: Route) => void
   back: () => void
+  /** Chamado antes de `go`, com a função que segue a navegação. Ver `useLeaveGuard`. */
+  guardRef: RefObject<((proceed: () => void) => void) | null>
 }
 const RouterContext = createContext<Router | null>(null)
 
 export function RouterProvider({ initial = { name: 'home' }, children }: { initial?: Route; children: ReactNode }) {
   const [history, setHistory] = useState<Route[]>([initial])
+  const guardRef = useRef<((proceed: () => void) => void) | null>(null)
   const move = useCallback((change: (h: Route[]) => Route[]) => {
     stopSpeech()
     setHistory(change)
@@ -37,9 +49,14 @@ export function RouterProvider({ initial = { name: 'home' }, children }: { initi
   const value = useMemo<Router>(
     () => ({
       route: history.at(-1)!,
-      go: (route) => move((h) => (route.name === 'home' ? [route] : [...h, route])),
+      go: (route) => {
+        const proceed = () => move((h) => (route.name === 'home' ? [route] : [...h, route]))
+        if (guardRef.current) guardRef.current(proceed)
+        else proceed()
+      },
       replace: (route) => move((h) => [...h.slice(0, -1), route]),
       back: () => move((h) => (h.length > 1 ? h.slice(0, -1) : [{ name: 'home' }])),
+      guardRef,
     }),
     [history, move],
   )

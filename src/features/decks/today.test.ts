@@ -1,6 +1,6 @@
 import { dayRange } from '../../domain/day'
 import { suggestCover } from './languageSamples'
-import { card, deck } from './testing'
+import { card, deck } from '../../app/testing'
 import { describeNext, describeToday, goalTiles } from './today'
 
 const at = (day: number, hour = 12) => new Date(2026, 11, day, hour).getTime()

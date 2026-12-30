@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   api,
   toAppError,
@@ -163,9 +163,6 @@ function SessionView({
 }
 
 function ExitDialog({ reviewed, onStay, onLeave }: { reviewed: number; onStay: () => void; onLeave: () => void }) {
-  const stay = useRef<HTMLSpanElement>(null)
-  // O <dialog> focaria "Sair", o primeiro botão.
-  useEffect(() => stay.current?.querySelector('button')?.focus(), [])
   return (
     <Dialog
       title="Sair da sessão?"
@@ -173,9 +170,7 @@ function ExitDialog({ reviewed, onStay, onLeave }: { reviewed: number; onStay: (
       actions={
         <>
           <LinkButton onClick={onLeave}>Sair</LinkButton>
-          <span ref={stay}>
-            <Button onClick={onStay}>Continuar estudando</Button>
-          </span>
+          <Button onClick={onStay}>Continuar estudando</Button>
         </>
       }
     >

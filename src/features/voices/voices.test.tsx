@@ -5,7 +5,7 @@ import { api, AppError, type Deck, type Voice, type VoiceProgress } from '../../
 import { RouterProvider, useRouter, type Route } from '../../app/router'
 import { ToastProvider } from '../../app/toast'
 import AddLanguagePage from './AddLanguagePage'
-import { cancelVoiceDownload, downloadVoice, forgetVoiceDownload } from './downloads'
+import { cancelVoiceDownload, downloadVoice, forgetVoiceDownload } from '../../services/voiceDownloads'
 import VoicesPage from './VoicesPage'
 
 const voice = (id: string, label: string, installed = false, license = 'CC0'): Voice => ({

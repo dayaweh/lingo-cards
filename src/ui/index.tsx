@@ -248,6 +248,7 @@ export const coverColors: { value: CoverColor; label: string }[] = [
 export function Cover({ word, color, size, flat }: { word: string; color: CoverColor; size?: 'sm'; flat?: boolean }) {
   const style = {
     '--cover': `var(--cover-${color})`,
+    '--cover-edge': color === 'navy' ? 'var(--navy-edge)' : undefined,
     '--cover-ink': color === 'sun' ? 'var(--navy)' : '#fff',
   } as CSSProperties
   // Palavras longas encolhem para caber.
@@ -259,7 +260,10 @@ export function Cover({ word, color, size, flat }: { word: string; color: CoverC
   )
 }
 
-/** Janela modal. `Esc` e o botão de cancelar chamam `onClose`. */
+/**
+ * Janela modal. `Esc` e o botão de cancelar chamam `onClose`.
+ * O foco começa na opção que não perde nada: o botão principal ou, se ele for de excluir, o cancelar.
+ */
 export function Dialog({
   title,
   onClose,
@@ -276,6 +280,7 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
+    dialog.querySelector<HTMLElement>('.actions .btn:not(.danger)')?.focus()
     return () => dialog.close()
   }, [])
   return (

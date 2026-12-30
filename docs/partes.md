@@ -30,4 +30,4 @@ npm run check                          # tipos, lint, formato e testes, ao mesmo
 npx tauri build --debug --no-bundle    # app para testar de verdade
 ```
 
-`scripts/app.mjs` abre o app com dados temporários e sem som, clica, digita e tira fotos. Exemplo no próprio arquivo.
+`node scripts/smoke.mjs` abre todas as telas e `node scripts/fluxo.mjs` cria um baralho, estuda, fecha e reabre. `scripts/app.mjs` abre o app com dados temporários e sem som, clica, digita e tira fotos. Exemplo no próprio arquivo.
