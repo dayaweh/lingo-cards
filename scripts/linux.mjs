@@ -1,7 +1,7 @@
 // Prova do app instalado no Linux: abre, cria o baralho de exemplo, baixa uma voz, estuda com áudio e reabre com os dados.
 // Usa o WebDriver oficial do WebKitGTK. Precisa de internet, `webkit2gtk-driver` e uma tela (ou `xvfb-run`).
 //   HOME=$(mktemp -d) dbus-run-session xvfb-run -s '-screen 0 1200x800x24' node scripts/linux.mjs <programa> <pasta das fotos>
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -48,7 +48,12 @@ async function open() {
       call('POST', `${at}/actions`, {
         actions: [{ type: 'key', id: 'k', actions: [{ type: 'keyDown', value: key }, { type: 'keyUp', value: key }] }], // prettier-ignore
       }),
-    close: () => call('DELETE', at),
+    close: async () => {
+      await call('DELETE', at)
+      // No AppImage, o driver encerra só o programa que extrai o app; o app continuaria aberto.
+      spawnSync('pkill', ['-x', 'lingo-cards'])
+      await wait(1000)
+    },
   }
 }
 
