@@ -1,0 +1,12 @@
+{
+  "plugins": ["react", "typescript", "unicorn", "oxc", "jsx-a11y"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/exhaustive-deps": "error",
+    "react/set-state-in-effect": "off",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "off"
+  },
+  "ignorePatterns": ["design", "dist", "src-tauri", ".worktrees"]
+}

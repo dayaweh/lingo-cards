@@ -11,6 +11,7 @@ use std::{
 const ENGINE: &str = "piper-1.9.3-pcm16";
 const SLOW: f64 = 1.4;
 
+#[derive(Clone)]
 pub struct Piper {
     engine: PathBuf,
     voices: PathBuf,
@@ -27,7 +28,11 @@ impl Drop for Partial {
 
 impl Piper {
     pub fn new(engine: PathBuf, data: PathBuf) -> Self {
-        Self { engine, voices: data.join("voices"), cache: data.join("audio") }
+        Self {
+            engine,
+            voices: data.join("voices"),
+            cache: data.join("audio"),
+        }
     }
 
     /// Nome local: "voz.onnx", "voz.onnx.json" e "voz.MODEL_CARD.txt" (a licença acompanha a voz).
@@ -41,7 +46,10 @@ impl Piper {
     }
 
     pub fn is_installed(&self, voice: &Voice) -> bool {
-        voice.files.iter().all(|f| fs::metadata(self.local(voice, &f.path)).is_ok_and(|m| m.len() == f.size))
+        voice
+            .files
+            .iter()
+            .all(|f| fs::metadata(self.local(voice, &f.path)).is_ok_and(|m| m.len() == f.size))
     }
 
     pub fn download(&self, voice: &Voice, mut progress: impl FnMut(u64)) -> Result<(), String> {
@@ -49,7 +57,9 @@ impl Piper {
         let total: u64 = voice.files.iter().map(|f| f.size).sum();
         let (mut done, mut last) = (0u64, u64::MAX);
         for file in &voice.files {
-            let mut response = ureq::get(file.url()).call().map_err(|e| format!("Não foi possível baixar a voz: {e}"))?;
+            let mut response = ureq::get(file.url())
+                .call()
+                .map_err(|e| format!("Não foi possível baixar a voz: {e}"))?;
             let part = Partial(self.local(voice, &file.path).with_extension("part"));
             save_checked(response.body_mut().as_reader(), &part.0, file.size, &file.md5, |n| {
                 done += n;
@@ -80,8 +90,8 @@ impl Piper {
         }
         fs::create_dir_all(&self.cache).map_err(io)?;
 
-        let config: serde_json::Value =
-            serde_json::from_slice(&fs::read(self.voices.join(format!("{}.onnx.json", voice.id))).map_err(io)?).map_err(|e| e.to_string())?;
+        let config: serde_json::Value = serde_json::from_slice(&fs::read(self.voices.join(format!("{}.onnx.json", voice.id))).map_err(io)?)
+            .map_err(|e| e.to_string())?;
         // O programa usa valores genéricos se não receber os que foram ajustados para cada voz.
         let tuned = |key: &str, fallback: f64| config["inference"][key].as_f64().unwrap_or(fallback);
         let length = tuned("length_scale", 1.0) * if slow { SLOW } else { 1.0 };
@@ -90,21 +100,35 @@ impl Piper {
         let mut command = Command::new(self.engine.join("piper_exe.exe"));
         command
             .current_dir(&self.engine)
-            .arg("--espeak_data").arg("espeak-ng-data")
-            .arg("--model").arg(relative(&self.engine, &self.voices.join(format!("{}.onnx", voice.id))))
-            .arg("--output_file").arg(relative(&self.engine, &part.0))
-            .arg("--length_scale").arg(length.to_string())
-            .arg("--noise_scale").arg(tuned("noise_scale", 0.667).to_string())
-            .arg("--noise_w").arg(tuned("noise_w", 0.8).to_string())
+            .arg("--espeak_data")
+            .arg("espeak-ng-data")
+            .arg("--model")
+            .arg(relative(&self.engine, &self.voices.join(format!("{}.onnx", voice.id))))
+            .arg("--output_file")
+            .arg(relative(&self.engine, &part.0))
+            .arg("--length_scale")
+            .arg(length.to_string())
+            .arg("--noise_scale")
+            .arg(tuned("noise_scale", 0.667).to_string())
+            .arg("--noise_w")
+            .arg(tuned("noise_w", 0.8).to_string())
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
         #[cfg(windows)]
         std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // sem janela de console
         let mut child = command.spawn().map_err(|e| format!("O motor de voz não abriu: {e}"))?;
-        child.stdin.take().expect("stdin").write_all(format!("{text}\n").as_bytes()).map_err(io)?;
+        child
+            .stdin
+            .take()
+            .expect("stdin")
+            .write_all(format!("{text}\n").as_bytes())
+            .map_err(io)?;
         let output = child.wait_with_output().map_err(io)?;
-        let bytes = fs::read(&part.0).ok().filter(|_| output.status.success()).and_then(|b| to_pcm16(&b));
+        let bytes = fs::read(&part.0)
+            .ok()
+            .filter(|_| output.status.success())
+            .and_then(|b| to_pcm16(&b));
         let Some(bytes) = bytes else {
             return Err(format!("O motor de voz falhou: {}", String::from_utf8_lossy(&output.stderr).trim()));
         };
@@ -135,8 +159,10 @@ fn to_pcm16(wav: &[u8]) -> Option<Vec<u8>> {
             b"data" => {
                 let samples: Vec<u8> = body
                     .get(..size)?
-                    .chunks_exact(4)
-                    .flat_map(|c| ((f32::from_le_bytes([c[0], c[1], c[2], c[3]]).clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes())
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .flat_map(|c| ((f32::from_le_bytes(*c).clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes())
                     .collect();
                 if samples.is_empty() {
                     return None;
@@ -191,7 +217,9 @@ fn save_checked(mut source: impl Read, target: &Path, size: u64, md5: &str, mut 
     let mut file = fs::File::create(target).map_err(io)?;
     let (mut hash, mut total, mut buffer) = (Md5::new(), 0u64, vec![0u8; 64 * 1024]);
     loop {
-        let n = source.read(&mut buffer).map_err(|_| "A conexão caiu durante o download.".to_string())?;
+        let n = source
+            .read(&mut buffer)
+            .map_err(|_| "A conexão caiu durante o download.".to_string())?;
         if n == 0 {
             break;
         }
@@ -283,13 +311,23 @@ mod tests {
             }
         });
         for v in catalog::voices() {
-            let text = match &v.locale[..2] { "es" => "¿Podría repetirlo, por favor?", "fr" => "Pouvez-vous répéter, s'il vous plaît ?", _ => "Could you say that again, please?" };
+            let text = match &v.locale[..2] {
+                "es" => "¿Podría repetirlo, por favor?",
+                "fr" => "Pouvez-vous répéter, s'il vous plaît ?",
+                _ => "Could you say that again, please?",
+            };
             let start = std::time::Instant::now();
             let normal = piper.synthesize(&v, text, false).unwrap();
             let first = start.elapsed();
             let slow = piper.synthesize(&v, text, true).unwrap();
             let seconds = |b: &[u8]| (b.len() - 44) as f64 / 2.0 / 22050.0;
-            println!("{:26} gerou em {:4} ms | normal {:.2} s | devagar {:.2} s", v.id, first.as_millis(), seconds(&normal), seconds(&slow));
+            println!(
+                "{:26} gerou em {:4} ms | normal {:.2} s | devagar {:.2} s",
+                v.id,
+                first.as_millis(),
+                seconds(&normal),
+                seconds(&slow)
+            );
             assert!(seconds(&slow) > seconds(&normal) * 1.15);
         }
     }

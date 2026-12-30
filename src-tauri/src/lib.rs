@@ -1,53 +1,80 @@
+// Contratos ainda sem implementação são preenchidos por parte; ver docs/partes.md.
+#![allow(dead_code)]
+mod db;
+mod error;
+mod files;
+mod model;
 mod reminders;
-pub mod tts;
+mod translate;
+mod tts;
 
 use std::path::PathBuf;
-use tauri::{ipc::Response, AppHandle, Emitter, Manager};
-use tts::{catalog, piper::Piper};
+use tauri::{AppHandle, Manager};
 
-fn piper(app: &AppHandle) -> Result<Piper, String> {
-    let path = app.path();
-    let resources: PathBuf = path.resource_dir().map_err(|e| e.to_string())?;
-    let data = path.app_local_data_dir().map_err(|e| e.to_string())?;
-    Ok(Piper::new(resources.join("piper"), data))
-}
-
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
-    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-fn list_voices(app: AppHandle) -> Result<Vec<catalog::VoiceStatus>, String> {
-    let piper = piper(&app)?;
-    Ok(catalog::voices().into_iter().map(|v| catalog::VoiceStatus { installed: piper.is_installed(&v), voice: v }).collect())
-}
-
-#[tauri::command]
-async fn download_voice(app: AppHandle, voice_id: String) -> Result<(), String> {
-    let piper = piper(&app)?;
-    blocking(move || {
-        let voice = catalog::find(&voice_id)?;
-        piper.download(&voice, |percent| {
-            let _ = app.emit("voice-progress", serde_json::json!({ "id": voice.id, "percent": percent }));
-        })
-    })
-    .await
-}
-
-#[tauri::command]
-async fn synthesize(app: AppHandle, voice_id: String, text: String, slow: bool) -> Result<Response, String> {
-    let piper = piper(&app)?;
-    blocking(move || piper.synthesize(&catalog::find(&voice_id)?, &text, slow)).await.map(Response::new)
-}
-
-#[tauri::command]
-fn test_reminder() -> Result<(), String> {
-    reminders::schedule(60, "Vamos estudar?", "Este é o teste do lembrete do Lingo Cards.")
+/// Pasta dos dados. Em desenvolvimento, `LINGO_DATA_DIR` evita mexer nos dados reais.
+fn data_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
+    #[cfg(debug_assertions)]
+    if let Some(dir) = std::env::var_os("LINGO_DATA_DIR") {
+        return Ok(dir.into());
+    }
+    app.path().app_local_data_dir()
 }
 
 pub fn run() {
-    tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![list_voices, download_voice, synthesize, test_reminder])
+    let mut builder = tauri::Builder::default();
+    // Uma janela por vez, exceto nos testes, que rodam com pasta própria.
+    if !cfg!(debug_assertions) || std::env::var_os("LINGO_DATA_DIR").is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }));
+    }
+    builder
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let data = data_dir(app.handle())?;
+            std::fs::create_dir_all(&data)?;
+            let db = db::Db::open(&data.join("lingo-cards.db")).map_err(|e| e.message)?;
+            app.manage(db);
+            app.manage(tts::piper::Piper::new(app.path().resource_dir()?.join("piper"), data));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            db::settings::get_settings,
+            db::settings::save_settings,
+            db::decks::list_decks,
+            db::decks::create_deck,
+            db::decks::update_deck,
+            db::decks::delete_deck,
+            db::cards::list_cards,
+            db::cards::get_card,
+            db::cards::create_cards,
+            db::cards::update_card,
+            db::cards::delete_card,
+            db::cards::list_tags,
+            db::study::study_queue,
+            db::study::study_counts,
+            db::study::record_review,
+            db::study::review_log,
+            tts::commands::list_voices,
+            tts::commands::download_voice,
+            tts::commands::cancel_download,
+            tts::commands::delete_voice,
+            tts::commands::synthesize,
+            tts::commands::audio_cache_size,
+            tts::commands::clear_audio_cache,
+            translate::translate,
+            translate::translation_usage,
+            reminders::sync_reminders,
+            files::pick_csv,
+            files::save_csv,
+            files::create_backup,
+            files::pick_backup,
+            files::restore_backup,
+        ])
         .run(tauri::generate_context!())
         .expect("erro ao abrir o Lingo Cards");
 }

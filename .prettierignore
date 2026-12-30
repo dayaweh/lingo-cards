@@ -1,0 +1,6 @@
+dist
+design
+src-tauri
+.worktrees
+package-lock.json
+*.md

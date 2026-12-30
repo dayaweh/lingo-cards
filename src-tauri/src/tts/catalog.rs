@@ -41,5 +41,8 @@ pub fn voices() -> Vec<Voice> {
 }
 
 pub fn find(id: &str) -> Result<Voice, String> {
-    voices().into_iter().find(|v| v.id == id).ok_or_else(|| "Esta voz não está no catálogo.".into())
+    voices()
+        .into_iter()
+        .find(|v| v.id == id)
+        .ok_or_else(|| "Esta voz não está no catálogo.".into())
 }

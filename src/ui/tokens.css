@@ -1,0 +1,66 @@
+/* Cores e medidas das telas aprovadas (design/lingo-cards.figcraft). */
+:root {
+  --bg: #ffffff;
+  --face: #ffffff;
+  --ink: #0c1b4d;
+  --muted: #56628a;
+  --line: #c9d3ee;
+  --soft: #eef2fd;
+  --link: #1f49e0;
+  --danger: #d93f1e;
+  --danger-soft: #fdebe6;
+  --ok: #0b7a53;
+  --ok-soft: #e1f5ec;
+  --toggle-off: #8e9abf;
+  --knob: #ffffff;
+
+  /* O palco azul: início e frente do cartão. */
+  --stage: #1f49e0;
+  --stage-deep: #1534a8;
+  --stage-chip: #4a6ff2;
+  --stage-dim: #3a62ee;
+  --on-stage: #ffffff;
+  --on-stage-muted: #dce5ff;
+
+  /* Botão principal sobre fundo claro. */
+  --main: #1f49e0;
+  --main-deep: #1534a8;
+
+  /* Iguais nos dois temas. */
+  --navy: #0c1b4d;
+  --sun: #ffd02e;
+  --sun-deep: #d9a400;
+  --cover-blue: #1f49e0;
+  --cover-sun: #ffd02e;
+  --cover-coral: #e9573a;
+  --cover-navy: #0c1b4d;
+  --cover-mint: #0b8a5f;
+
+  --gutter: 56px;
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 14px;
+  --r-xl: 22px;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0b1330;
+  --face: #141f47;
+  --ink: #f1f4ff;
+  --muted: #a3aed2;
+  --line: #2b386a;
+  --soft: #141f47;
+  --link: #9db4ff;
+  --danger: #ff8a6e;
+  --danger-soft: #3d1f2c;
+  --ok: #5fd3a6;
+  --ok-soft: #12382f;
+  --knob: #0c1b4d;
+  --stage: #16308f;
+  --stage-deep: #0f2268;
+  --stage-chip: #2d4dbd;
+  --stage-dim: #2745ae;
+  --cover-navy: #2b386a;
+  color-scheme: dark;
+}

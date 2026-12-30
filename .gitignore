@@ -9,3 +9,4 @@ src-tauri/piper/
 *.onnx
 *.log
 .env*
+src-tauri/gen/
