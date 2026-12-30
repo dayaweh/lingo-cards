@@ -132,7 +132,7 @@ function TodayPanel({ decks, today }: { decks: Deck[]; today: Awaited<ReturnType
           )}
         </div>
       </div>
-      <div className="goal" aria-hidden>
+      <div className="goal-tiles" aria-hidden>
         {Array.from({ length: tiles.total }, (_, i) => (
           <span key={i} className={i < tiles.filled ? 'filled' : undefined} />
         ))}

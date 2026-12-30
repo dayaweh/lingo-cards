@@ -123,6 +123,22 @@ function PasteList({ deck, existing }: { deck: Deck; existing: Set<string> }) {
       <main className="page-body paste-page">
         <h1>Colar lista</h1>
         <p className="muted">Uma frase por linha. Se já tiver a tradução, separe com ponto e vírgula.</p>
+        {consent && (
+          <TranslationConsent
+            onAccept={() => {
+              update({ translationAccepted: true })
+              setConsent(false)
+              void translateMissing(true)
+            }}
+            onDecline={() => setConsent(false)}
+          />
+        )}
+        {translationError && <TranslationError error={translationError} />}
+        {failure && (
+          <Notice bad title="Os cartões não foram criados">
+            {failure.message}
+          </Notice>
+        )}
         <div className="paste-box">
           <div className="paste-lines">
             <textarea
@@ -143,22 +159,6 @@ function PasteList({ deck, existing }: { deck: Deck; existing: Set<string> }) {
             </ol>
           </div>
         </div>
-        {consent && (
-          <TranslationConsent
-            onAccept={() => {
-              update({ translationAccepted: true })
-              setConsent(false)
-              void translateMissing(true)
-            }}
-            onDecline={() => setConsent(false)}
-          />
-        )}
-        {translationError && <TranslationError error={translationError} />}
-        {failure && (
-          <Notice bad title="Os cartões não foram criados">
-            {failure.message}
-          </Notice>
-        )}
       </main>
       <footer className="form-footer paste-footer">
         <output>{progress ? `Traduzindo ${progress.done + 1} de ${progress.total}` : text.trim() && summary}</output>

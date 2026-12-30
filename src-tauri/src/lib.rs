@@ -1,5 +1,3 @@
-// Contratos ainda sem implementação são preenchidos por parte; ver docs/partes.md.
-#![allow(dead_code)]
 mod db;
 mod error;
 mod files;
