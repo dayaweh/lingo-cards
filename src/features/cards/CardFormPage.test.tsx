@@ -1,7 +1,8 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api, AppError } from '../../api'
-import { card, deck, destination, mockApi, renderPage } from '../../app/testing'
+import { card, deck, destination, mockApi, renderPage, voice } from '../../app/testing'
+import { downloadVoice, forgetVoiceDownload } from '../../services/voiceDownloads'
 import CardFormPage from './CardFormPage'
 
 const user = userEvent.setup()
@@ -111,4 +112,31 @@ it('excluir volta ao baralho', async () => {
   await user.click(screen.getAllByRole('button', { name: 'Excluir cartão' }).at(-1)!)
   expect(await destination()).toEqual({ name: 'home' })
   expect(api.deleteCard).toHaveBeenCalledWith(3)
+})
+
+it('editar mantém as quebras de linha', async () => {
+  mockApi({
+    listDecks,
+    getCard: async () => card(3, 'run', { back: 'correr\ngerir' }),
+    updateCard: async () => card(3, 'run'),
+  })
+  renderPage(<CardFormPage deckId={1} cardId={3} />)
+  await user.type(await screen.findByLabelText(/^Verso/), '!')
+  await user.click(screen.getByRole('button', { name: 'Salvar' }))
+  await waitFor(() =>
+    expect(api.updateCard).toHaveBeenCalledWith(3, expect.objectContaining({ back: 'correr\ngerir!' })),
+  )
+})
+
+const speak = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Ouvir' })
+
+it('libera o áudio quando a voz termina de baixar com a tela aberta', async () => {
+  const kristin = voice('en_US-kristin-medium', 'en-US', false)
+  mockApi({ listDecks, listVoices: async () => [kristin], downloadVoice: async () => {} })
+  renderPage(<CardFormPage deckId={1} front="Hi" />)
+  await screen.findByLabelText(/^Frente/)
+  expect(speak().disabled).toBe(true)
+  await act(() => downloadVoice(kristin))
+  expect(speak().disabled).toBe(false)
+  act(() => forgetVoiceDownload(kristin.id))
 })

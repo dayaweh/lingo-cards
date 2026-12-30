@@ -12,7 +12,8 @@
     "lint": "oxlint && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "installer": "node scripts/installer.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.3",

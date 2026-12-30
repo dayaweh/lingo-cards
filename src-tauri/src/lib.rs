@@ -2,6 +2,7 @@ mod db;
 mod error;
 mod files;
 mod model;
+mod net;
 mod reminders;
 mod translate;
 mod tts;

@@ -112,18 +112,25 @@ export function TextField({ label, hint, error, big, ...props }: FieldProps & In
   )
 }
 
+/** `grow` começa com uma linha e cresce com o texto. */
 export function TextArea({
   label,
   hint,
   error,
   big,
+  grow,
   ...props
-}: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: FieldProps & { grow?: boolean } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const id = useId()
   const field = { label, hint, error }
   return (
     <Field {...field} id={id}>
-      <textarea className={cx('control', big && 'big')} {...describe(id, field)} {...props} />
+      <textarea
+        rows={grow ? 1 : undefined}
+        className={cx('control', big && 'big', grow && 'grow')}
+        {...describe(id, field)}
+        {...props}
+      />
     </Field>
   )
 }

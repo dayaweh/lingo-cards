@@ -70,3 +70,17 @@ it('oferece tentar de novo se os baralhos não puderem ser lidos', async () => {
   expect(await screen.findByRole('button', { name: /Baralho 1/ })).toBeTruthy()
   expect(api.listDecks).toHaveBeenCalledTimes(2)
 })
+
+it('atualiza ao voltar para a janela', async () => {
+  let count = 0
+  mockApi({
+    listDecks: async () => [deck(1)],
+    studyCounts: async () => (count ? [{ deckId: 1, mode: 'read' as const, count }] : []),
+  })
+  renderPage(<HomePage />)
+  await screen.findByRole('heading', { level: 1 })
+  expect(screen.queryByText('3 para hoje')).toBeNull()
+  count = 3
+  window.dispatchEvent(new Event('focus'))
+  expect(await screen.findByText('3 para hoje')).toBeTruthy()
+})

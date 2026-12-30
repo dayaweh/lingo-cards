@@ -289,6 +289,12 @@ textarea.control {
   min-height: 150px;
   resize: vertical;
 }
+textarea.grow {
+  min-height: 0;
+  max-height: 200px;
+  resize: none;
+  field-sizing: content;
+}
 .toggle {
   flex: none;
   width: 52px;

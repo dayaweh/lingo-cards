@@ -76,3 +76,21 @@ it('excluir diz quantos cartões serão perdidos', async () => {
   await user.click(screen.getAllByRole('button', { name: 'Excluir baralho' }).at(-1)!)
   await waitFor(() => expect(api.deleteDeck).toHaveBeenCalledWith(1))
 })
+
+it('baralho geral que vira de idioma ganha a voz sugerida', async () => {
+  const general = deck(1, { kind: 'general', locale: null, voiceId: null, cardCount: 0 })
+  mockApi({
+    listDecks: async () => [general],
+    listVoices: async () => voices,
+    updateDeck: async (id, input) => deck(id, input),
+  })
+  renderPage(<DeckFormPage deckId={1} />)
+  await user.click(await screen.findByRole('radio', { name: /Idioma/ }))
+  await user.click(screen.getByRole('button', { name: 'Salvar' }))
+  await waitFor(() =>
+    expect(api.updateDeck).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ kind: 'language', locale: 'en-US', voiceId: 'en_US-kristin-medium' }),
+    ),
+  )
+})

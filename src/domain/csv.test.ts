@@ -52,6 +52,13 @@ describe('leitura', () => {
     ])
     expect(readCsv('"a').rows).toEqual([{ line: 1, cells: ['"a'], broken: true }])
   })
+  it('aspas sem fechar não juntam linhas até a aspa de outra célula', () => {
+    expect(readCsv('"Hello;Olá\nBye;Tchau\n"Thanks";Obrigado').rows).toEqual([
+      { line: 1, cells: ['"Hello', 'Olá'], broken: true },
+      { line: 2, cells: ['Bye', 'Tchau'], broken: false },
+      { line: 3, cells: ['Thanks', 'Obrigado'], broken: false },
+    ])
+  })
   it('colunas a menos ou a mais', () => {
     expect(cards('a;b\nc\nd;e;f;g')).toEqual([card('a', { back: 'b' }), card('c'), card('d', { back: 'e' })])
     expect(readCsv('a;b\nc;d;e').width).toBe(3)

@@ -36,7 +36,7 @@ static MY_MEMORY: LazyLock<MyMemory> = LazyLock::new(|| MyMemory::new("https://a
 
 impl MyMemory {
     fn new(url: &str, timeout: Duration) -> Self {
-        let agent = ureq::Agent::config_builder()
+        let agent = crate::net::config()
             .timeout_global(Some(timeout))
             .https_only(url.starts_with("https:"))
             // O motivo da recusa vem no corpo da resposta.
@@ -108,7 +108,7 @@ fn read_answer(source: &str, http_status: u16, body: &str) -> Result<String> {
     }
     match pick_translation(source, text, &answer["matches"]).as_str() {
         "" => Err(AppError::new(
-            ErrorCode::Internal,
+            ErrorCode::NotFound,
             "O serviço não encontrou uma tradução para esta frase.",
         )),
         text => Ok(text.into()),
@@ -363,8 +363,8 @@ mod tests {
         assert_eq!(code(read_answer("Hi", 200, &refused)), ErrorCode::Internal);
         assert_eq!(code(read_answer("Hi", 503, "fora do ar")), ErrorCode::Internal);
         assert_eq!(code(read_answer("Hi", 200, "<html></html>")), ErrorCode::Internal);
-        assert_eq!(code(read_answer("Hi", 200, &answer(" ", json!(200)))), ErrorCode::Internal);
-        assert_eq!(code(read_answer("Hi", 200, "{}")), ErrorCode::Internal);
+        assert_eq!(code(read_answer("Hi", 200, &answer(" ", json!(200)))), ErrorCode::NotFound);
+        assert_eq!(code(read_answer("Hi", 200, "{}")), ErrorCode::NotFound);
         let long = answer("QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS", json!("403"));
         assert_eq!(code(read_answer("Hi", 200, &long)), ErrorCode::TooLong);
     }

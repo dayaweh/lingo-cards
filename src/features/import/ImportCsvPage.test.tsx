@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api, AppError } from '../../api'
 import { card, deck, destination, mockApi, renderPage } from '../../app/testing'
@@ -33,7 +33,7 @@ it('mostra o resultado de cada linha e só grava ao confirmar', async () => {
     ['5', 'where is it?', 'x', 'Repetido no arquivo'],
     ['6', '"I', 'y', 'Aspas sem fechar'],
   ])
-  expect(document.activeElement).toBe(screen.getByLabelText('Coluna da frente'))
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Coluna da frente')))
   expect(api.createCards).not.toHaveBeenCalled()
   await user.click(screen.getByRole('button', { name: 'Importar 1 cartão' }))
   expect(await destination()).toEqual({ name: 'deck', deckId: 1 })
