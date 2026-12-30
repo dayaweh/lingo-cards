@@ -90,6 +90,11 @@ function readLine(text: string, start: number, separator: string): Line {
         if (text[i] !== '"') break
         cell += '"'
       }
+      // Fechou linhas depois e no meio de um texto: a aspa era de outra célula, e esta nunca fechou.
+      const rest = text.slice(i).match(/^ */)![0].length + i
+      if (cell.includes('\n') && ![undefined, separator, '\n', '\r'].includes(text[rest])) {
+        return brokenLine(text, start, separator)
+      }
     } else {
       cell += c
       i++

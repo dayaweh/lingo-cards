@@ -88,8 +88,8 @@ function PasteList({ deck, existing }: { deck: Deck; existing: Set<string> }) {
         if (mine !== run.current) return
         const error = toAppError(e)
         setTranslationError(error)
-        // Uma frase longa demais não impede as outras; sem cota ou internet, todas falhariam.
-        if (error.code !== 'too_long') break
+        // Uma frase longa demais ou sem tradução não impede as outras; sem cota ou internet, todas falhariam.
+        if (error.code !== 'too_long' && error.code !== 'not_found') break
       }
     }
     setProgress(undefined)

@@ -19,7 +19,7 @@ use windows::{core::HSTRING, Win32::Storage::FileSystem::GetDiskFreeSpaceExW};
 /// Limita a espera por cada pedaço, não o download inteiro: conexão lenta pode demorar o que precisar.
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
     let wait = Some(Duration::from_secs(20));
-    ureq::Agent::config_builder()
+    crate::net::config()
         .timeout_resolve(wait)
         .timeout_connect(wait)
         .timeout_per_read(wait)

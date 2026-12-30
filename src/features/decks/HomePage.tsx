@@ -5,7 +5,7 @@ import { useRouter } from '../../app/router'
 import { useSettings } from '../../app/settings'
 import { useToast } from '../../app/toast'
 import { TopBar } from '../../app/TopBar'
-import { dayRange } from '../../domain/day'
+import { dayNumber, dayRange } from '../../domain/day'
 import { plural } from '../../domain/format'
 import { allModes, modeInfo } from '../../domain/languages'
 import { progress } from '../../domain/progress'
@@ -51,7 +51,21 @@ export default function HomePage() {
 function DeckList({ decks }: { decks: Deck[] }) {
   const { go } = useRouter()
   const { dayStartHour } = useSettings().settings
-  const { data: today } = useLoad(useCallback(() => loadToday(decks, dayStartHour), [decks, dayStartHour]))
+  const { data: today, reload } = useLoad(useCallback(() => loadToday(decks, dayStartHour), [decks, dayStartHour]))
+  // O app pode ficar aberto de um dia para o outro.
+  useEffect(() => {
+    let day = dayNumber(Date.now(), dayStartHour)
+    const timer = setInterval(() => {
+      const now = dayNumber(Date.now(), dayStartHour)
+      if (now !== day) void reload()
+      day = now
+    }, 60_000)
+    window.addEventListener('focus', reload)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', reload)
+    }
+  }, [reload, dayStartHour])
   return (
     <>
       <div className="on-stage">

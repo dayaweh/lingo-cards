@@ -21,8 +21,8 @@ const freePort = () =>
     })
   })
 
-/** `dataDir` reabre uma pasta anterior (para testar fechar e abrir). `voices` reaproveita vozes já baixadas. */
-export async function openApp({ dataDir, voices = [], width = 1200, height = 760 } = {}) {
+/** `dataDir` reabre uma pasta anterior (para testar fechar e abrir). `voices` reaproveita vozes já baixadas. Com `exe` instalado, os dados usados são os reais. */
+export async function openApp({ dataDir, voices = [], width = 1200, height = 760, exe } = {}) {
   const dir = dataDir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'lingo-'))
   const installed = path.join(process.env.LOCALAPPDATA, 'io.github.dayaweh.lingocards', 'voices')
   if (voices.length) {
@@ -34,7 +34,7 @@ export async function openApp({ dataDir, voices = [], width = 1200, height = 760
     }
   }
   const port = await freePort()
-  const child = spawn(path.join(root, 'src-tauri/target/debug/lingo-cards.exe'), {
+  const child = spawn(exe ?? path.join(root, 'src-tauri/target/debug/lingo-cards.exe'), {
     env: {
       ...process.env,
       LINGO_DATA_DIR: dir,

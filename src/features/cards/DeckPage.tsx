@@ -7,6 +7,7 @@ import { TopBar } from '../../app/TopBar'
 import { dayRange, describeDue } from '../../domain/day'
 import { plural } from '../../domain/format'
 import { languageOf, localeName } from '../../domain/languages'
+import { useVoiceDownloads } from '../../services/voiceDownloads'
 import { Button, Cover, IconButton, LinkButton, Select, SpeakButton, Tag } from '../../ui'
 import { sumCounts } from '../decks/today'
 import { findDeck, LoadError, useLoad } from '../../app/useLoad'
@@ -43,9 +44,11 @@ export default function DeckPage({ deckId }: { deckId: number }) {
 
 function DeckHeader({ deck, voices, due }: { deck: Deck; voices: Voice[] | null; due: number | null }) {
   const { go } = useRouter()
+  const { isInstalled } = useVoiceDownloads()
   const voice = voices?.find((v) => v.id === deck.voiceId)
+  const installed = !!voice && isInstalled(voice)
   const count = deck.cardCount ? plural(deck.cardCount, 'cartão', 'cartões') : 'Nenhum cartão ainda'
-  const voiceText = voice ? `, voz ${voice.name}${voice.installed ? '' : ' ainda não baixada'}` : ''
+  const voiceText = voice ? `, voz ${voice.name}${installed ? '' : ' ainda não baixada'}` : ''
   return (
     <header className="deck-header">
       <Cover size="sm" word={deck.coverWord} color={deck.coverColor} />
@@ -55,7 +58,7 @@ function DeckHeader({ deck, voices, due }: { deck: Deck; voices: Voice[] | null;
           {deck.locale && `${localeName(deck.locale)}. `}
           {count}
           {deck.cardCount > 0 && voiceText}.
-          {deck.cardCount > 0 && voice && !voice.installed && (
+          {deck.cardCount > 0 && voice && !installed && (
             <LinkButton onClick={() => go({ name: 'voices', language: languageOf(voice.locale) })}>
               Ver vozes
             </LinkButton>
@@ -133,8 +136,9 @@ function Cards({
       [deck.id, search, tag],
     ),
   )
+  const { isInstalled } = useVoiceDownloads()
   // Sem a lista de vozes, o botão aparece e o próprio áudio avisa se faltar a voz.
-  const voiceId = voices && !voices.some((v) => v.id === deck.voiceId && v.installed) ? null : deck.voiceId
+  const voiceId = voices && !voices.some((v) => v.id === deck.voiceId && isInstalled(v)) ? null : deck.voiceId
   const nothing = data?.cards.length === 0
 
   function clear() {

@@ -134,7 +134,13 @@ function DeckForm({ deck, voices, kind, locale }: { deck?: Deck; voices: Voice[]
             { value: 'language', label: 'Idioma' },
             { value: 'general', label: 'Geral' },
           ]}
-          onChange={(k) => change({ kind: k })}
+          onChange={(k) =>
+            change({
+              kind: k,
+              // Um baralho geral não tem voz: ao virar de idioma, ganha a sugerida.
+              voiceId: input.voiceId ?? defaultVoice(voices ?? [], input.locale!)?.id ?? null,
+            })
+          }
         />
       )}
       <TextField

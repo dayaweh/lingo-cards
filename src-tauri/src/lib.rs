@@ -2,6 +2,7 @@ mod db;
 mod error;
 mod files;
 mod model;
+mod net;
 mod reminders;
 mod translate;
 mod tts;
@@ -18,7 +19,14 @@ fn data_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
     app.path().app_local_data_dir()
 }
 
+/// Usado pelo desinstalador: sem isto, os avisos já agendados continuariam chegando.
+const CLEAR_REMINDERS: &str = "--clear-reminders";
+
 pub fn run() {
+    if std::env::args().any(|a| a == CLEAR_REMINDERS) {
+        let _ = reminders::sync_reminders(Vec::new());
+        return;
+    }
     let mut builder = tauri::Builder::default();
     // Uma janela por vez, exceto nos testes, que rodam com pasta própria.
     if !cfg!(debug_assertions) || std::env::var_os("LINGO_DATA_DIR").is_none() {

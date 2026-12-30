@@ -6,6 +6,7 @@ import { useRouter } from '../../app/router'
 import { useSettings } from '../../app/settings'
 import { TopBar } from '../../app/TopBar'
 import { languageName } from '../../domain/languages'
+import { useVoiceDownloads } from '../../services/voiceDownloads'
 import { Button, LinkButton, Notice, SpeakButton, TextArea, TextField } from '../../ui'
 import { findDeck, LoadError, useLoad } from '../../app/useLoad'
 import { DeleteCard } from './DeleteCard'
@@ -66,8 +67,9 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
   const turn = useRef(0)
 
   const locale = deck.locale
+  const { isInstalled } = useVoiceDownloads()
   const voice = voices?.find((v) => v.id === deck.voiceId)
-  const canSpeak = !!deck.voiceId && (!voices || !!voice?.installed)
+  const canSpeak = !!deck.voiceId && (!voices || (!!voice && isInstalled(voice)))
   const dirty = (Object.keys(fields) as (keyof Fields)[]).some((k) => fields[k] !== saved[k])
   const { askToLeave, leaveDialog } = useLeaveGuard(dirty, 'O que você mudou neste cartão será perdido.')
 
@@ -180,7 +182,8 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
         <div className="columns">
           <div className="stack">
             <div className="with-button">
-              <TextField
+              <TextArea
+                grow
                 big
                 label={locale ? `Frente, em ${languageName(locale).toLowerCase()}` : 'Frente'}
                 error={frontError}
@@ -202,7 +205,8 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
                 ))}
             </div>
             <div className="with-button">
-              <TextField
+              <TextArea
+                grow
                 big
                 label={locale ? 'Verso, em português' : 'Verso'}
                 placeholder={locale ? 'Escreva ou clique em Traduzir' : 'Resposta'}
@@ -235,9 +239,9 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
             )}
             {translationError && <TranslationError error={translationError} />}
             <div className="examples">
-              <TextField label="Exemplo de uso" placeholder="Opcional" {...bind('example')} />
+              <TextArea grow label="Exemplo de uso" placeholder="Opcional" {...bind('example')} />
               {locale && (
-                <TextField label="Tradução do exemplo" placeholder="Opcional" {...bind('exampleTranslation')} />
+                <TextArea grow label="Tradução do exemplo" placeholder="Opcional" {...bind('exampleTranslation')} />
               )}
             </div>
             {failure && (
