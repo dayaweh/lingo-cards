@@ -83,48 +83,52 @@ export function DataTab() {
   const corrupt = pickError?.code === 'corrupt'
   return (
     <>
-      <SettingRow title="Fazer backup" detail="Baralhos, cartões, histórico e ajustes em um arquivo">
-        <Button kind="ghost" size="sm" disabled={busy} onClick={save}>
-          Salvar cópia
-        </Button>
-      </SettingRow>
-      <SettingRow title="Restaurar backup" detail="Substitui o que está no app. Uma cópia do atual é guardada antes">
-        <Button kind="ghost" size="sm" disabled={busy} onClick={pick}>
-          Escolher arquivo
-        </Button>
-      </SettingRow>
-      {pickError && (
-        <Notice
-          bad
-          icon={Database}
-          title={corrupt ? pickError.message.replace(/\.$/, '') : 'Este backup não pode ser restaurado'}
-          action={
-            <LinkButton disabled={busy} onClick={pick}>
-              Escolher outro
-            </LinkButton>
-          }
+      <div>
+        <SettingRow title="Fazer backup" detail="Baralhos, cartões, histórico e ajustes em um arquivo">
+          <Button kind="ghost" size="sm" disabled={busy} onClick={save}>
+            Salvar cópia
+          </Button>
+        </SettingRow>
+        <SettingRow title="Restaurar backup" detail="Substitui o que está no app. Uma cópia do atual é guardada antes">
+          <Button kind="ghost" size="sm" disabled={busy} onClick={pick}>
+            Escolher arquivo
+          </Button>
+        </SettingRow>
+        {pickError && (
+          <div style={{ margin: '16px 0 6px' }}>
+            <Notice
+              bad
+              icon={Database}
+              title={corrupt ? pickError.message.replace(/\.$/, '') : 'Este backup não pode ser restaurado'}
+              action={
+                <LinkButton disabled={busy} onClick={pick}>
+                  Escolher outro
+                </LinkButton>
+              }
+            >
+              {corrupt ? 'Nada foi alterado.' : `${pickError.message} Nada foi alterado.`}
+            </Notice>
+          </div>
+        )}
+        <SettingRow title="Exportar cartões" detail="Um CSV por baralho, que abre no Excel">
+          <Button
+            kind="ghost"
+            size="sm"
+            disabled={busy || !decks?.length}
+            onClick={() => (decks!.length === 1 ? exportDeck(decks![0]!) : setExporting(true))}
+          >
+            Exportar CSV
+          </Button>
+        </SettingRow>
+        <SettingRow
+          title="Áudios guardados"
+          detail={cacheSize === undefined ? 'No máximo 200 MB' : `${megabytes(cacheSize)} de no máximo 200 MB`}
         >
-          {corrupt ? 'Nada foi alterado.' : `${pickError.message} Nada foi alterado.`}
-        </Notice>
-      )}
-      <SettingRow title="Exportar cartões" detail="Um CSV por baralho, que abre no Excel">
-        <Button
-          kind="ghost"
-          size="sm"
-          disabled={busy || !decks?.length}
-          onClick={() => (decks!.length === 1 ? exportDeck(decks![0]!) : setExporting(true))}
-        >
-          Exportar CSV
-        </Button>
-      </SettingRow>
-      <SettingRow
-        title="Áudios guardados"
-        detail={cacheSize === undefined ? 'No máximo 200 MB' : `${megabytes(cacheSize)} de no máximo 200 MB`}
-      >
-        <Button kind="ghost" size="sm" disabled={busy || !cacheSize} onClick={clearCache}>
-          Limpar
-        </Button>
-      </SettingRow>
+          <Button kind="ghost" size="sm" disabled={busy || !cacheSize} onClick={clearCache}>
+            Limpar
+          </Button>
+        </SettingRow>
+      </div>
       {backup && <RestoreDialog backup={backup} onClose={() => setBackup(undefined)} />}
       {exporting && (
         <ExportDialog
