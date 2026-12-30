@@ -12,6 +12,7 @@ import {
   type Voice,
 } from '../../api'
 import { useRouter } from '../../app/router'
+import { useSettings } from '../../app/settings'
 import { useToast } from '../../app/toast'
 import { TopBar } from '../../app/TopBar'
 import { megabytes, plural } from '../../domain/format'
@@ -61,7 +62,8 @@ export default function DeckFormPage({ deckId, kind, locale }: Props) {
 }
 
 function DeckForm({ deck, voices, kind, locale }: { deck?: Deck; voices: Voice[] | null } & Omit<Props, 'deckId'>) {
-  const { back, go, replace } = useRouter()
+  const { back, forget, replace } = useRouter()
+  const { defaultVoices } = useSettings().settings
   const toast = useToast()
   const form = useRef<HTMLFormElement>(null)
   const [input, setInput] = useState<DeckInput>(() => {
@@ -71,7 +73,7 @@ function DeckForm({ deck, voices, kind, locale }: { deck?: Deck; voices: Voice[]
       name: '',
       kind: kind ?? 'language',
       locale: start,
-      voiceId: defaultVoice(voices ?? [], start)?.id ?? null,
+      voiceId: defaultVoice(voices ?? [], start, defaultVoices)?.id ?? null,
       coverWord: '',
       coverColor: 'blue',
       autoplay: false,
@@ -138,7 +140,7 @@ function DeckForm({ deck, voices, kind, locale }: { deck?: Deck; voices: Voice[]
             change({
               kind: k,
               // Um baralho geral não tem voz: ao virar de idioma, ganha a sugerida.
-              voiceId: input.voiceId ?? defaultVoice(voices ?? [], input.locale!)?.id ?? null,
+              voiceId: input.voiceId ?? defaultVoice(voices ?? [], input.locale!, defaultVoices)?.id ?? null,
             })
           }
         />
@@ -243,7 +245,11 @@ function DeckForm({ deck, voices, kind, locale }: { deck?: Deck; voices: Voice[]
         </Button>
       </footer>
       {deck && deleting && (
-        <DeleteDeck deck={deck} onClose={() => setDeleting(false)} onDeleted={() => go({ name: 'home' })} />
+        <DeleteDeck
+          deck={deck}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => forget((r) => 'deckId' in r && r.deckId === deck.id, { name: 'home' })}
+        />
       )}
     </form>
   )
@@ -265,6 +271,7 @@ function VoiceFields({
   editing: boolean
   change: (part: Partial<DeckInput>) => void
 }) {
+  const { defaultVoices } = useSettings().settings
   const locale = input.locale!
   const locales = [...new Set([...(voices ?? []).map((v) => v.locale), locale])]
     .map((value) => ({ value, label: localeName(value) }))
@@ -286,7 +293,10 @@ function VoiceFields({
         value={locale}
         options={locales}
         onChange={(e) =>
-          change({ locale: e.target.value, voiceId: defaultVoice(voices ?? [], e.target.value)?.id ?? null })
+          change({
+            locale: e.target.value,
+            voiceId: defaultVoice(voices ?? [], e.target.value, defaultVoices)?.id ?? null,
+          })
         }
       />
       <SelectField

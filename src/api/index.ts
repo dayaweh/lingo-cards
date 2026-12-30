@@ -47,6 +47,8 @@ export const api = {
   saveSettings: (settings: Settings) => call<void>('save_settings', { settings }),
 
   listDecks: () => call<Deck[]>('list_decks'),
+  /** Sem voz, volta à sugestão do app. Devolve quantos baralhos mudaram de voz. */
+  setDefaultVoice: (locale: string, voiceId: string | null) => call<number>('set_default_voice', { locale, voiceId }),
   createDeck: (input: DeckInput) => call<Deck>('create_deck', { input }),
   updateDeck: (id: number, input: DeckInput) => call<Deck>('update_deck', { id, input }),
   deleteDeck: (id: number) => call<void>('delete_deck', { id }),

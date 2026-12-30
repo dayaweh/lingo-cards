@@ -21,10 +21,11 @@ const preferred: Record<string, string> = {
   'fr-FR': 'fr_FR-gilles-medium',
 }
 
-/** Só da mesma variante: nunca oferece voz de outro sotaque. */
-export function defaultVoice(voices: Voice[], locale: string): Voice | undefined {
+/** `chosen` são as vozes padrão da pessoa. Só da mesma variante: nunca oferece voz de outro sotaque. */
+export function defaultVoice(voices: Voice[], locale: string, chosen: Record<string, string> = {}): Voice | undefined {
   const same = voices.filter((v) => v.locale === locale)
-  return same.find((v) => v.id === preferred[locale]) ?? same.find((v) => v.installed) ?? same[0]
+  const byId = (id?: string) => same.find((v) => v.id === id)
+  return byId(chosen[locale]) ?? byId(preferred[locale]) ?? same.find((v) => v.installed) ?? same[0]
 }
 
 export const modeInfo: Record<Mode, { name: string; description: string }> = {

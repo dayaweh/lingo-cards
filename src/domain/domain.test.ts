@@ -54,6 +54,8 @@ describe('idiomas', () => {
     ]
     expect(defaultVoice(voices, 'es-ES')?.id).toBe('es_ES-davefx-medium')
     expect(defaultVoice(voices, 'es-AR')).toBeUndefined()
+    expect(defaultVoice(voices, 'es-ES', { 'es-ES': 'x', 'es-MX': 'y' })?.id).toBe('x')
+    expect(defaultVoice(voices, 'es-ES', { 'es-ES': 'es_MX-ald-medium' })?.id).toBe('es_ES-davefx-medium')
   })
   it('dá nome em português', () => {
     expect(localeName('en-US')).toBe('Inglês, Estados Unidos')

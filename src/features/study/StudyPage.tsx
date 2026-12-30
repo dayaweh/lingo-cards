@@ -126,7 +126,9 @@ function SessionView({
   }
 
   const isUnplayable = (i: StudyItem) =>
-    i.card.deckId === deck.id && (i.mode === 'listen' || i.mode === 'dictation') && !installedVoice(deck, voices.voices)
+    i.card.deckId === deck.id &&
+    (i.mode === 'listen' || i.mode === 'dictation') &&
+    !installedVoice(deck, voices.voices, settings.defaultVoices)
   const unplayable = [item, ...session.queue, ...session.waiting].filter(isUnplayable)
   const skipItems = (gone: StudyItem[]) => {
     const keys = new Set(gone.map(itemKey))

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { api, AppError, type Deck, type Voice, type VoiceProgress } from '../../api'
 import { RouterProvider, useRouter, type Route } from '../../app/router'
+import { SettingsProvider } from '../../app/settings'
 import { ToastProvider } from '../../app/toast'
 import AddLanguagePage from './AddLanguagePage'
 import { cancelVoiceDownload, downloadVoice, forgetVoiceDownload } from '../../services/voiceDownloads'
@@ -36,6 +37,7 @@ const catalog = [
 ]
 
 let installed: Set<string>
+let chosen: Record<string, string>
 let emit: (p: VoiceProgress) => void
 /** Termina o download em andamento, com ou sem erro. */
 let finish: Record<string, (error?: AppError) => void>
@@ -49,6 +51,13 @@ vi.spyOn(api, 'onVoiceProgress').mockImplementation(async (handler) => {
 beforeEach(() => {
   installed = new Set(catalog.filter((v) => v.installed).map((v) => v.id))
   finish = {}
+  chosen = {}
+  vi.spyOn(api, 'getSettings').mockImplementation(async () => ({ defaultVoices: { ...chosen } }))
+  vi.spyOn(api, 'setDefaultVoice').mockImplementation(async (locale, id) => {
+    if (id) chosen[locale] = id
+    else delete chosen[locale]
+    return id ? 2 : 0
+  })
   vi.spyOn(api, 'listVoices').mockImplementation(async () =>
     catalog.map((v) => ({ ...v, installed: installed.has(v.id) })),
   )
@@ -79,9 +88,11 @@ function Pages() {
 const open = (route: Route) =>
   render(
     <ToastProvider>
-      <RouterProvider initial={route}>
-        <Pages />
-      </RouterProvider>
+      <SettingsProvider>
+        <RouterProvider initial={route}>
+          <Pages />
+        </RouterProvider>
+      </SettingsProvider>
     </ToastProvider>,
   )
 const row = (name: string) => screen.getByText(name).closest('li')!
@@ -254,5 +265,67 @@ describe('Adicionar idioma', () => {
     await userEvent.type(search, 'suecia')
     await userEvent.click(screen.getByRole('button', { name: 'Ver vozes: Sueco' }))
     await screen.findByText('Nst')
+  })
+})
+
+const badge = (name: string) => within(row(name)).queryByText('Padrão')
+
+describe('Voz padrão', () => {
+  it('o botão direito define a voz, e o aviso diz quantos baralhos mudaram', async () => {
+    installed.add(joe.id)
+    open({ name: 'voices' })
+    await screen.findByText('Joe')
+    expect(badge('Joe')).toBeNull()
+    await userEvent.pointer({ keys: '[MouseRight]', target: row('Joe') })
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Usar como padrão' }))
+    expect(await screen.findByText('Joe agora é a voz de Inglês, Estados Unidos')).toBeTruthy()
+    expect(screen.getByText(/2 baralhos atualizados/)).toBeTruthy()
+    expect(api.setDefaultVoice).toHaveBeenCalledWith('en-US', joe.id)
+    expect(badge('Joe')).toBeTruthy()
+    expect(badge('Kristin')).toBeNull()
+  })
+
+  it('espera a voz baixar, e uma falha não muda nada', async () => {
+    open({ name: 'voices' })
+    await screen.findByText('Joe')
+    const choose = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Mais opções de Joe' }))
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Usar como padrão' }))
+      await waitFor(() => expect(finish[joe.id]).toBeDefined())
+    }
+    await choose()
+    await act(async () => finish[joe.id]!(new AppError('internal', 'caiu')))
+    expect(api.setDefaultVoice).not.toHaveBeenCalled()
+    delete finish[joe.id]
+    await choose()
+    await act(async () => finish[joe.id]!())
+    await waitFor(() => expect(badge('Joe')).toBeTruthy())
+  })
+
+  it('o menu funciona pelo teclado e devolve o foco', async () => {
+    open({ name: 'voices' })
+    await screen.findByText('Kristin')
+    const more = screen.getByRole('button', { name: 'Mais opções de Kristin' })
+    more.focus()
+    await userEvent.keyboard('{Enter}')
+    const items = screen.getAllByRole('menuitem')
+    expect(items.map((i) => i.textContent)).toEqual(['Usar como padrão', 'Ouvir', 'Apagar'])
+    expect(document.activeElement).toBe(items[0])
+    await userEvent.keyboard('{ArrowUp}')
+    expect(document.activeElement).toBe(items[2])
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(more)
+  })
+
+  it('apagar a voz padrão volta à sugestão do app', async () => {
+    installed.add(joe.id)
+    chosen['en-US'] = joe.id
+    open({ name: 'voices' })
+    await waitFor(() => expect(badge('Joe')).toBeTruthy())
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar Joe' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar voz' }))
+    await waitFor(() => expect(api.setDefaultVoice).toHaveBeenCalledWith('en-US', null))
+    await waitFor(() => expect(badge('Joe')).toBeNull())
   })
 })

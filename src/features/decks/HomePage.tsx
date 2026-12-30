@@ -229,13 +229,14 @@ const starters: { locale: string; name: string; word: string; color: CoverColor 
 
 function FirstUse() {
   const { go } = useRouter()
+  const { settings } = useSettings()
   const toast = useToast()
   const [creating, setCreating] = useState(false)
 
   async function openSample() {
     setCreating(true)
     try {
-      go({ name: 'deck', deckId: await createSampleDeck() })
+      go({ name: 'deck', deckId: await createSampleDeck(settings.defaultVoices['en-US']) })
     } catch (e) {
       toast({ title: 'O exemplo não foi criado', text: toAppError(e).message, bad: true })
       setCreating(false)

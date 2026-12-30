@@ -55,6 +55,7 @@ pub fn run() {
             db::decks::create_deck,
             db::decks::update_deck,
             db::decks::delete_deck,
+            db::decks::set_default_voice,
             db::cards::list_cards,
             db::cards::get_card,
             db::cards::create_cards,
