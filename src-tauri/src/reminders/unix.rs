@@ -7,6 +7,8 @@ use std::{
     io::ErrorKind,
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    thread,
+    time::Duration,
 };
 
 fn failed(message: impl Into<String>) -> AppError {
@@ -18,29 +20,67 @@ pub fn sync(id: &str, reminders: &[Reminder], plan: &Path) -> Result<()> {
         agenda::remove(id)?;
         return delete(plan);
     }
-    save(plan, reminders)?;
+    let on_clock: Vec<_> = reminders.iter().cloned().map(|r| Reminder { at: clock(r.at), ..r }).collect();
+    {
+        let _lock = lock(plan)?;
+        save(plan, &on_clock)?;
+    }
     let times: Vec<i64> = reminders.iter().map(|r| r.at).collect();
     agenda::install(id, &times, &program()?, plan)
 }
 
-/// Mostra o aviso da vez e o tira do arquivo. Depois de 8 horas ele falaria de "hoje" no dia seguinte.
+/// Mostra o aviso da vez e só então o tira do arquivo.
 pub fn show_due(plan: &Path) {
-    let Some(mut reminders) = fs::read(plan).ok().and_then(|b| serde_json::from_slice(&b).ok()) else {
+    let read = || fs::read(plan).ok().and_then(|b| serde_json::from_slice::<Vec<Reminder>>(&b).ok());
+    let Some(reminder) = read().and_then(|all| due(&all, clock(super::now()))) else {
         return;
     };
-    let due = take_due(&mut reminders, super::now());
-    if save(plan, &reminders).is_ok() {
-        if let Some(reminder) = due {
-            agenda::notify(&reminder);
+    // Logo depois de ligar o computador, a área de avisos pode ainda não estar pronta.
+    let shown = (0..12).any(|i| {
+        if i > 0 {
+            thread::sleep(Duration::from_secs(10));
         }
+        agenda::notify(&reminder).is_ok()
+    });
+    if !shown {
+        return;
+    }
+    // Lido de novo: o app pode ter trocado os avisos nesse meio-tempo.
+    if let (Ok(_lock), Some(mut all)) = (lock(plan), read()) {
+        all.retain(|r| r.at > reminder.at);
+        let _ = save(plan, &all);
     }
 }
 
-fn take_due(reminders: &mut Vec<Reminder>, now: i64) -> Option<Reminder> {
+/// O mais novo que já venceu. Depois de 8 horas ele falaria de "hoje" no dia seguinte.
+fn due(reminders: &[Reminder], now: i64) -> Option<Reminder> {
     // O sistema pode chamar alguns segundos antes.
-    let (past, future): (Vec<_>, _) = reminders.drain(..).partition(|r| r.at <= now + 30_000);
-    *reminders = future;
-    past.into_iter().filter(|r| now - r.at < 8 * HOUR).max_by_key(|r| r.at)
+    let past = reminders.iter().filter(|r| r.at <= now + 30_000 && now - r.at < 8 * HOUR);
+    past.max_by_key(|r| r.at).cloned()
+}
+
+/// O instante no relógio que a agenda do sistema segue: hora local no Mac, para que o aviso das 19h
+/// continue sendo às 19h depois de uma viagem; UTC no Linux.
+fn clock(ms: i64) -> i64 {
+    if cfg!(target_os = "macos") {
+        ms + local(ms).tm_gmtoff as i64 * 1000
+    } else {
+        ms
+    }
+}
+
+fn local(ms: i64) -> libc::tm {
+    let seconds = (ms / 1000) as libc::time_t;
+    let mut tm = unsafe { std::mem::zeroed() };
+    unsafe { libc::localtime_r(&seconds, &mut tm) };
+    tm
+}
+
+/// O app aberto e o que o sistema abre para avisar mexem no mesmo arquivo. A trava se solta ao sair de uso.
+fn lock(plan: &Path) -> Result<fs::File> {
+    let file = fs::File::create(plan.with_extension("lock"))?;
+    file.lock()?;
+    Ok(file)
 }
 
 fn save(plan: &Path, reminders: &[Reminder]) -> Result<()> {
@@ -62,7 +102,11 @@ fn program() -> Result<PathBuf> {
     if let Some(image) = std::env::var_os("APPIMAGE") {
         return Ok(image.into());
     }
-    let program = std::env::current_exe()?;
+    let mut program = std::env::current_exe()?;
+    // O Linux acrescenta isto quando uma atualização troca o programa com ele aberto.
+    if let Some(updated) = program.to_str().and_then(|p| p.strip_suffix(" (deleted)")) {
+        program = updated.into();
+    }
     if cfg!(target_os = "macos") && (program.starts_with("/Volumes") || program.to_string_lossy().contains("/AppTranslocation/")) {
         return Err(failed(
             "Mova o Lingo Cards para a pasta Aplicativos e abra de novo para receber lembretes.",
@@ -105,7 +149,6 @@ fn home() -> Result<PathBuf> {
 #[cfg(target_os = "macos")]
 mod agenda {
     use super::*;
-    use std::{thread, time::Duration};
 
     fn file(id: &str) -> Result<PathBuf> {
         Ok(home()?.join(format!("Library/LaunchAgents/{id}.reminder.plist")))
@@ -146,23 +189,15 @@ mod agenda {
         delete(&file)
     }
 
-    pub fn notify(reminder: &Reminder) {
+    pub fn notify(reminder: &Reminder) -> Result<()> {
         // O texto vai como argumento: nada nele é lido como comando.
         let script = "on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run";
-        let _ = run(tool("osascript").args(["-e", script, "--", &reminder.title, &reminder.body]));
+        run(tool("osascript").args(["-e", script, "--", &reminder.title, &reminder.body]))
     }
 
     fn escape(path: &Path) -> String {
         let text = path.to_string_lossy();
         text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
-    }
-
-    /// O launchd conta em hora local.
-    fn local(ms: i64) -> libc::tm {
-        let seconds = (ms / 1000) as libc::time_t;
-        let mut tm = unsafe { std::mem::zeroed() };
-        unsafe { libc::localtime_r(&seconds, &mut tm) };
-        tm
     }
 
     /// `RunAtLoad` recupera, ao ligar o Mac, o aviso que ele perdeu desligado há pouco.
@@ -269,14 +304,14 @@ mod agenda {
         delete(&dir.join(format!("{unit}.service")))
     }
 
-    pub fn notify(reminder: &Reminder) {
-        let _ = run(tool("notify-send").args([
+    pub fn notify(reminder: &Reminder) -> Result<()> {
+        run(tool("notify-send").args([
             "--app-name=Lingo Cards",
             "--icon=lingo-cards",
             "--",
             &reminder.title,
             &reminder.body,
-        ]));
+        ]))
     }
 
     /// Dentro de aspas, estes são os caracteres que o systemd interpretaria.
@@ -331,14 +366,15 @@ mod tests {
             body: at.to_string(),
         };
         let now = 100 * HOUR;
-        let mut plan = vec![reminder(now - 24 * HOUR), reminder(now - 1000), reminder(now + 24 * HOUR)];
-        assert_eq!(take_due(&mut plan, now), Some(reminder(now - 1000)));
-        assert_eq!(plan, [reminder(now + 24 * HOUR)]);
-        assert_eq!(take_due(&mut plan, now), None);
-
-        let mut expired = vec![reminder(now - 9 * HOUR)];
-        assert_eq!(take_due(&mut expired, now), None);
-        assert!(expired.is_empty());
+        let plan = [
+            reminder(now - 24 * HOUR),
+            reminder(now - 2000),
+            reminder(now - 1000),
+            reminder(now + HOUR),
+        ];
+        assert_eq!(due(&plan, now), Some(reminder(now - 1000)));
+        assert_eq!(due(&plan[3..], now), None);
+        assert_eq!(due(&[reminder(now - 9 * HOUR)], now), None);
     }
 
     /// Agenda no sistema de verdade e espera ele abrir o programa na hora. Leva até 2 minutos.
@@ -369,17 +405,23 @@ mod tests {
     }
 
     #[test]
-    fn o_arquivo_perde_o_aviso_vencido() {
+    fn sem_aviso_da_vez_o_arquivo_fica_igual() {
         let dir = tempfile::tempdir().unwrap();
         let plan = dir.path().join("reminders.json");
-        let old = Reminder {
-            at: 0,
-            title: "a".into(),
-            body: "b".into(),
-        };
-        save(&plan, &[old]).unwrap();
+        fs::write(&plan, r#"[ {"at":0,"title":"a","body":"b"} ]"#).unwrap();
         show_due(&plan);
-        assert_eq!(fs::read_to_string(&plan).unwrap(), "[]");
+        assert_eq!(fs::read_to_string(&plan).unwrap(), r#"[ {"at":0,"title":"a","body":"b"} ]"#);
         show_due(&dir.path().join("nada.json"));
+    }
+
+    #[test]
+    fn a_trava_deixa_um_por_vez() {
+        let dir = tempfile::tempdir().unwrap();
+        let plan = dir.path().join("reminders.json");
+        let first = lock(&plan).unwrap();
+        let other = fs::File::open(plan.with_extension("lock")).unwrap();
+        assert!(other.try_lock().is_err());
+        drop(first);
+        assert!(other.try_lock().is_ok());
     }
 }

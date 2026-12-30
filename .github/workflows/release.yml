@@ -60,6 +60,13 @@ jobs:
             export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus
           fi
           cargo test --release --manifest-path src-tauri/Cargo.toml --lib -- --ignored --nocapture agenda_do_sistema
+      - name: Atualizar por cima da 0.1.0
+        if: runner.os == 'Windows'
+        run: |
+          gh release download v0.1.0 -R "$GITHUB_REPOSITORY" -p '*.exe' -D antes
+          node scripts/atualizar.mjs antes/*.exe instaladores/*.exe
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Usar o app no Linux
         if: runner.os == 'Linux'
         run: |

@@ -8,6 +8,7 @@ import { dayRange, describeDue } from '../../domain/day'
 import { plural } from '../../domain/format'
 import { languageOf, localeName } from '../../domain/languages'
 import { useVoiceDownloads } from '../../services/voiceDownloads'
+import { installedVoice, voiceToDownload } from '../study/voice'
 import { Button, Cover, IconButton, LinkButton, Select, SpeakButton, Tag } from '../../ui'
 import { sumCounts } from '../decks/today'
 import { findDeck, LoadError, useLoad } from '../../app/useLoad'
@@ -45,8 +46,10 @@ export default function DeckPage({ deckId }: { deckId: number }) {
 function DeckHeader({ deck, voices, due }: { deck: Deck; voices: Voice[] | null; due: number | null }) {
   const { go } = useRouter()
   const { isInstalled } = useVoiceDownloads()
-  const voice = voices?.find((v) => v.id === deck.voiceId)
-  const installed = !!voice && isInstalled(voice)
+  const { defaultVoices } = useSettings().settings
+  const all = voices?.map((v) => ({ ...v, installed: isInstalled(v) })) ?? []
+  const voice = installedVoice(deck, all, defaultVoices) ?? voiceToDownload(deck, all, defaultVoices)
+  const installed = !!voice?.installed
   const count = deck.cardCount ? plural(deck.cardCount, 'cartão', 'cartões') : 'Nenhum cartão ainda'
   const voiceText = voice ? `, voz ${voice.name}${installed ? '' : ' ainda não baixada'}` : ''
   return (
@@ -138,7 +141,9 @@ function Cards({
   )
   const { isInstalled } = useVoiceDownloads()
   // Sem a lista de vozes, o botão aparece e o próprio áudio avisa se faltar a voz.
-  const voiceId = voices && !voices.some((v) => v.id === deck.voiceId && isInstalled(v)) ? null : deck.voiceId
+  const { defaultVoices } = useSettings().settings
+  const usable = voices?.map((v) => ({ ...v, installed: isInstalled(v) }))
+  const voiceId = usable ? (installedVoice(deck, usable, defaultVoices)?.id ?? null) : deck.voiceId
   const nothing = data?.cards.length === 0
 
   function clear() {

@@ -28,6 +28,9 @@ import './voices.css'
 
 const alwaysShown = ['en', 'es', 'fr']
 
+/** Quem escolhe outra voz durante um download fica com a última escolha, não com a que terminar depois. */
+const lastChoice = new Map<string, string>()
+
 export default function VoicesPage({ language }: { language?: string }) {
   const { go } = useRouter()
   const toast = useToast()
@@ -56,7 +59,9 @@ export default function VoicesPage({ language }: { language?: string }) {
 
   /** A troca só acontece com a voz pronta: se o download falhar, tudo fica como estava. */
   async function makeDefault(voice: Voice) {
+    lastChoice.set(voice.locale, voice.id)
     if (!isInstalled(voice) && !(await download(voice))) return
+    if (lastChoice.get(voice.locale) !== voice.id) return
     try {
       const changed = await api.setDefaultVoice(voice.locale, voice.id)
       await reloadSettings()
