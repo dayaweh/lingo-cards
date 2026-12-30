@@ -1,0 +1,199 @@
+.voices .intro {
+  margin: 12px 0 31px;
+  font-size: 18px;
+}
+.voices .notice {
+  margin-bottom: 14px;
+}
+.voices .columns {
+  display: flex;
+  align-items: flex-start;
+  gap: 56px;
+}
+.voices .notice + .columns {
+  margin-top: 28px;
+}
+.voices .side-nav button {
+  min-height: 52px;
+  font-size: 18px;
+}
+.voices .side-nav button > span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.voices .side-nav button[aria-current] > span {
+  color: var(--on-stage-muted);
+}
+.voices .side-nav .link-btn {
+  justify-content: flex-start;
+  margin-top: 8px;
+  font-size: 16px;
+}
+.voices .variants {
+  flex: 1;
+  min-width: 0;
+  margin-top: -6px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.voices .variants h2 {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Uma voz por linha */
+.voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 18px;
+  min-height: 76px;
+  border-bottom: 1.5px solid var(--line);
+}
+.voice:last-child {
+  border-bottom: 0;
+}
+.voice .sample {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 50px;
+  height: 44px;
+  margin-bottom: 4px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--face);
+  color: var(--link);
+  box-shadow: 0 4px 0 var(--line);
+}
+.voice .sample:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--line);
+}
+.voice .sample:disabled {
+  cursor: default;
+}
+.voice .sample:disabled > svg {
+  opacity: 0.4;
+}
+.voice .who {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+.voice .who strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+}
+.voice .who span,
+.voice .license {
+  font-size: 15.5px;
+  color: var(--muted);
+}
+.voice .license {
+  flex: 0 1 170px;
+  font-weight: 500;
+}
+.voice .license a {
+  color: var(--link);
+}
+.voice .actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.voice .actions .btn,
+.languages .btn {
+  min-height: 42px;
+  font-size: 15px;
+}
+/* O ícone, não a área de clique, encosta na margem direita. */
+.voice .actions .icon-btn {
+  margin: 0 -10px 0 -6px;
+}
+.voice .installed {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ok);
+}
+.voice .amount {
+  min-width: 92px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.voice .failed {
+  width: 100%;
+  padding-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--danger);
+}
+.voice progress {
+  appearance: none;
+  width: 110px;
+  height: 12px;
+  border: 0;
+}
+.voice progress::-webkit-progress-bar {
+  border-radius: 6px;
+  background: var(--soft);
+}
+.voice progress::-webkit-progress-value {
+  border-radius: 6px;
+  background: var(--main);
+}
+.deck-warning {
+  margin-top: 10px;
+  font-weight: 700;
+}
+
+/* Adicionar idioma */
+.add-language .search {
+  position: relative;
+  width: 420px;
+  max-width: 100%;
+  margin: 26px 0 28px;
+}
+.add-language .search svg {
+  position: absolute;
+  left: 18px;
+  top: 16px;
+  color: var(--muted);
+}
+.add-language .search input {
+  padding-left: 48px;
+}
+.add-language .empty {
+  display: block;
+  font-size: 18px;
+}
+.languages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 48px;
+  margin-bottom: 44px;
+}
+.languages li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 78px;
+  border-bottom: 1.5px solid var(--line);
+}
+.languages li:last-child {
+  border-bottom: 0;
+}
+.languages strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+}
+.languages span {
+  font-size: 16px;
+  color: var(--muted);
+}
