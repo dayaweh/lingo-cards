@@ -19,7 +19,7 @@ const voice = (id: string, label: string, installed = false, license = 'CC0'): V
   installed,
 })
 const windows: Voice = {
-  ...voice('pt_BR-Maria-x', 'Brasil', true, 'Do Windows'),
+  ...voice('pt_BR-Maria-x', 'Brasil', true, 'Do sistema'),
   id: 'system:maria',
   sizeBytes: 0,
 }
@@ -148,7 +148,7 @@ describe('Vozes', () => {
 
   it('a voz do Windows não pode ser apagada', async () => {
     open({ name: 'voices', language: 'pt' })
-    await screen.findByText('Voz do Windows')
+    await screen.findByText('Voz do sistema')
     expect(within(row('Maria')).queryByRole('button', { name: /Apagar/ })).toBeNull()
   })
 

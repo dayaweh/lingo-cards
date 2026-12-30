@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Languages, Trash, Volume2 } from 'lucide-react'
 import { api, toAppError, type AppError, type Card, type CardInput, type Deck, type Voice } from '../../api'
 import { useLeaveGuard } from '../../app/LeaveGuard'
+import { ctrl, hasCtrl } from '../../app/platform'
 import { useRouter } from '../../app/router'
 import { useSettings } from '../../app/settings'
 import { TopBar } from '../../app/TopBar'
@@ -169,7 +170,7 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
       className="form-flow"
       role="presentation"
       onKeyDown={(e) => {
-        if (e.key !== 'Enter' || !e.ctrlKey || e.repeat || deleting || leaveDialog) return
+        if (e.key !== 'Enter' || !hasCtrl(e) || e.repeat || deleting || leaveDialog) return
         e.preventDefault()
         void save()
       }}
@@ -262,7 +263,10 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
             Excluir cartão
           </LinkButton>
         ) : (
-          <output className="muted">{justSaved && 'Cartão salvo. '}Ctrl + Enter salva e abre o próximo</output>
+          <output className="muted">
+            {justSaved && 'Cartão salvo. '}
+            {ctrl} + Enter salva e abre o próximo
+          </output>
         )}
         <LinkButton className="push" onClick={askToLeave}>
           Cancelar

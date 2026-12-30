@@ -5,7 +5,7 @@ use ureq::{
     Agent,
 };
 
-/// Configuração comum das conexões, com o TLS e os certificados do Windows.
+/// Configuração comum das conexões, com o TLS e os certificados do sistema.
 pub fn config() -> ConfigBuilder<AgentScope> {
     let tls = TlsConfig::builder()
         .provider(TlsProvider::NativeTls)

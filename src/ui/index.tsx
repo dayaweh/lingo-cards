@@ -12,6 +12,7 @@ import {
 import { CircleAlert, LoaderCircle, Square, Volume2, type LucideIcon } from 'lucide-react'
 import type { CoverColor } from '../api/types'
 import { useSpeech } from '../services/speech'
+import { useGrow } from './grow'
 import './tokens.css'
 import './ui.css'
 
@@ -121,11 +122,13 @@ export function TextArea({
   grow,
   ...props
 }: FieldProps & { grow?: boolean } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const area = useGrow(props.value, !!grow)
   const id = useId()
   const field = { label, hint, error }
   return (
     <Field {...field} id={id}>
       <textarea
+        ref={area}
         rows={grow ? 1 : undefined}
         className={cx('control', big && 'big', grow && 'grow')}
         {...describe(id, field)}

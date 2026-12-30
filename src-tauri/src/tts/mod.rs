@@ -3,11 +3,14 @@ pub mod catalog;
 pub mod commands;
 mod download;
 pub mod piper;
+#[cfg(windows)]
 mod system;
 
 use crate::error::{AppError, ErrorCode, Result};
 use catalog::VoiceStatus;
 
+/// As vozes do sistema só existem no Windows; no Mac e no Linux, todas são do Piper.
+const SYSTEM_PREFIX: &str = "system:";
 /// Quanto a fala fica mais longa no "Devagar".
 const SLOW: f64 = 1.4;
 const MAX_CHARS: usize = 1000;

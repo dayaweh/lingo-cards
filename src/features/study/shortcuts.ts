@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { hasCtrl, isMac } from '../../app/platform'
 import type { Rating } from '../../api'
 
 /** `main` é a ação do rodapé: mostrar a resposta, conferir, concluir. */
@@ -6,10 +7,10 @@ export type Action = 'main' | 'listen' | 'slow' | 'exit' | Rating
 
 /** O que a tecla pede. Notas são ignoradas por quem chama enquanto não há resposta na tela. */
 export function actionFor(e: KeyboardEvent): Action | null {
-  if (e.isComposing || e.altKey || e.metaKey) return null
+  if (e.isComposing || e.altKey || (e.metaKey && !isMac)) return null
   const key = e.key.toLowerCase()
-  if (key === 'r' && e.ctrlKey) return e.shiftKey ? 'slow' : 'listen'
-  if (e.ctrlKey) return null
+  if (key === 'r' && hasCtrl(e)) return e.shiftKey ? 'slow' : 'listen'
+  if (hasCtrl(e)) return null
   if (key === 'escape') return 'exit'
 
   const target = e.target instanceof Element ? e.target : null

@@ -129,7 +129,7 @@ impl Piper {
         let length = tuned("length_scale", 1.0) * if slow { SLOW } else { 1.0 };
 
         let part = self.cache.temp();
-        let mut command = Command::new(self.engine.join("piper_exe.exe"));
+        let mut command = Command::new(self.engine.join(format!("piper_exe{}", std::env::consts::EXE_SUFFIX)));
         command
             .current_dir(&self.engine)
             .arg("--espeak_data")
@@ -171,7 +171,11 @@ impl TtsProvider for Piper {
 /// Roda o motor com `input` na entrada e devolve o que ele escreveu em stderr. Encerra se passar do tempo.
 fn run(mut command: Command, input: &str, timeout: Duration) -> Result<String> {
     let failed = |message: String| AppError::new(ErrorCode::Internal, message);
+    #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // sem janela de console
+                                                                                      // As bibliotecas do motor ficam ao lado dele; as do AppImage são só para a janela.
+    #[cfg(target_os = "linux")]
+    command.env_remove("LD_LIBRARY_PATH");
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -503,6 +507,22 @@ mod tests {
         failing.args(["/c", "echo motivo 1>&2 & exit 3"]);
         let message = run(failing, "", TIMEOUT).unwrap_err().message;
         assert!(message.contains("falhou") && !message.contains("motivo"), "{message}");
+    }
+
+    /// Baixa uma voz de verdade e fala, numa pasta com acento e espaço. Precisa de internet e do motor compilado.
+    ///   cargo test --lib -- --ignored fala_de_verdade
+    #[test]
+    #[ignore]
+    fn fala_de_verdade() {
+        let base = tempfile::tempdir().unwrap();
+        let dir = base.path().join("João e Zoë");
+        let piper = Piper::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("piper"), dir);
+        let voice = catalog::find("en_US-kristin-medium").unwrap();
+        piper.download(voice, |_| ()).unwrap();
+        let normal = piper.synthesize(&voice.id, "Hello, how are you today?", false).unwrap();
+        let slow = piper.synthesize(&voice.id, "Hello, how are you today?", true).unwrap();
+        println!("normal {} bytes, devagar {} bytes", normal.len(), slow.len());
+        assert!(normal.len() > 50_000 && slow.len() > normal.len());
     }
 
     /// As nove vozes da prova original, lidas da pasta do app (baixa as que faltarem). Os áudios vão para uma

@@ -19,13 +19,15 @@ fn data_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
     app.path().app_local_data_dir()
 }
 
-/// Usado pelo desinstalador: sem isto, os avisos já agendados continuariam chegando.
-const CLEAR_REMINDERS: &str = "--clear-reminders";
+pub struct DataDir(PathBuf);
 
 pub fn run() {
-    if std::env::args().any(|a| a == CLEAR_REMINDERS) {
-        let _ = reminders::sync_reminders(Vec::new());
-        return;
+    let mut args = std::env::args_os().skip(1);
+    match args.next().as_deref().and_then(|a| a.to_str()) {
+        Some("--clear-reminders") => return reminders::clear(),
+        #[cfg(unix)]
+        Some("--remind") => return args.next().iter().for_each(|plan| reminders::show_due(plan.as_ref())),
+        _ => {}
     }
     let mut builder = tauri::Builder::default();
     // Uma janela por vez, exceto nos testes, que rodam com pasta própria.
@@ -45,6 +47,7 @@ pub fn run() {
             std::fs::create_dir_all(&data)?;
             let db = db::Db::open(&data.join("lingo-cards.db")).map_err(|e| e.message)?;
             app.manage(db);
+            app.manage(DataDir(data.clone()));
             app.manage(tts::piper::Piper::new(app.path().resource_dir()?.join("piper"), data));
             Ok(())
         })

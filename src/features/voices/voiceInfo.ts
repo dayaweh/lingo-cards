@@ -33,7 +33,7 @@ const qualities: Record<string, string> = {
 }
 export const isSystemVoice = (voice: Voice) => voice.id.startsWith('system:')
 export const voiceDetail = (voice: Voice) =>
-  isSystemVoice(voice) ? 'Voz do Windows' : (qualities[voice.id.split('-').at(-1)!] ?? '')
+  isSystemVoice(voice) ? 'Voz do sistema' : (qualities[voice.id.split('-').at(-1)!] ?? '')
 
 /** Ficha da voz no repositório do Piper, para as licenças que o catálogo não resume. */
 export function licenseUrl(voice: Voice) {

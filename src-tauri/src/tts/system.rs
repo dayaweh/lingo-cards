@@ -1,6 +1,6 @@
 use super::{
     catalog::{self, Voice, VoiceStatus},
-    TtsProvider, SLOW,
+    TtsProvider, SLOW, SYSTEM_PREFIX as PREFIX,
 };
 use crate::error::{AppError, ErrorCode, Result};
 use windows::{
@@ -9,8 +9,6 @@ use windows::{
     Media::SpeechSynthesis::{SpeechSynthesizer, VoiceInformation},
     Storage::Streams::DataReader,
 };
-
-pub const PREFIX: &str = "system:";
 
 /// Vozes que já vêm com o Windows. Reserva para quem não baixou uma do Piper.
 /// Não passam pelo cache de áudio: o Windows gera na hora.
@@ -63,7 +61,7 @@ fn describe(voice: &VoiceInformation) -> windows::core::Result<VoiceStatus> {
             name: voice.DisplayName()?.to_string().trim_start_matches("Microsoft ").into(),
             locale,
             label,
-            license: "Do Windows".into(),
+            license: "Do sistema".into(),
             size_bytes: 0,
             files: vec![],
         },

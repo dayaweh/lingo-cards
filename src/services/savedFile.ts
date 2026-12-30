@@ -1,9 +1,10 @@
 import { invoke } from '@tauri-apps/api/core'
+import { isMac } from '../app/platform'
 
-/** Pastas que o Windows mostra traduzidas, mas têm nome em inglês no disco. */
+/** Pastas que o sistema mostra traduzidas, mas têm nome em inglês no disco. */
 const folderNames: Record<string, string> = {
   Documents: 'Documentos',
-  Desktop: 'Área de Trabalho',
+  Desktop: isMac ? 'Mesa' : 'Área de Trabalho',
 }
 
 /** "Documentos, lingo-cards-2026-12-30.db" */
