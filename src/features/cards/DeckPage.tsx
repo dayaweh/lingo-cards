@@ -116,7 +116,7 @@ function Cards({
   voices: Voice[] | null
   onDeleted: () => void
 }) {
-  const { go } = useRouter()
+  const { go, forget } = useRouter()
   const [text, setText] = useState('')
   const [search, setSearch] = useState('')
   const [chosenTag, setTag] = useState('')
@@ -228,6 +228,7 @@ function Cards({
           card={deleting}
           onClose={() => setDeleting(undefined)}
           onDeleted={() => {
+            forget((r) => 'cardId' in r && r.cardId === deleting.id)
             setDeleting(undefined)
             reload()
             onDeleted()

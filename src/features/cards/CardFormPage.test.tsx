@@ -107,7 +107,7 @@ it('baralho geral não tem áudio nem tradução', async () => {
 
 it('excluir volta ao baralho', async () => {
   mockApi({ listDecks, getCard: async () => card(3, 'Hi'), deleteCard: vi.fn(async () => {}) })
-  renderPage(<CardFormPage deckId={1} cardId={3} />)
+  renderPage(<CardFormPage deckId={1} cardId={3} />, {}, { name: 'card-edit', deckId: 1, cardId: 3 })
   await user.click(await screen.findByRole('button', { name: 'Excluir cartão' }))
   await user.click(screen.getAllByRole('button', { name: 'Excluir cartão' }).at(-1)!)
   expect(await destination()).toEqual({ name: 'home' })

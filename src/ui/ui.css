@@ -112,6 +112,14 @@ button {
   font-weight: 800;
   margin-right: auto;
 }
+/* Fica na margem: o nome do app não muda de lugar quando a seta aparece. */
+.topbar .go-back {
+  margin: 0 -28px 0 -46px;
+  color: inherit;
+}
+.on-stage .topbar .go-back:hover {
+  background: var(--stage-dim);
+}
 .topbar nav {
   display: flex;
   gap: 34px;

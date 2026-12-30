@@ -33,10 +33,24 @@ type Router = {
   go: (route: Route) => void
   /** Troca a tela atual sem guardar no histórico (ex.: depois de salvar um formulário). */
   replace: (route: Route) => void
+  /** Volta sem perguntar: para Cancelar e depois de salvar. */
   back: () => void
-  /** Chamado antes de `go`, com a função que segue a navegação. Ver `useLeaveGuard`. */
+  /** A seta do topo: volta à página anterior, perguntando se houver texto não salvo. */
+  previous: () => void
+  canGoBack: boolean
+  /** Tira do histórico telas que não existem mais. Com `to`, abre essa em seguida. */
+  forget: (gone: (route: Route) => boolean, to?: Route) => void
+  /** Chamado antes de `go` e `previous`, com a função que segue a navegação. Ver `useLeaveGuard`. */
   guardRef: RefObject<((proceed: () => void) => void) | null>
 }
+const LIMIT = 50
+const same = (a: Route | undefined, b: Route) => JSON.stringify(a) === JSON.stringify(b)
+/** Uma sessão de estudo não fica para trás: voltar a ela começaria outra. */
+const past = (h: Route[]) => (h.at(-1)?.name === 'study' ? h.slice(0, -1) : h)
+/** Voltar para a página já aberta pareceria um botão quebrado. */
+const push = (h: Route[], route: Route) => (same(h.at(-1), route) ? h : [...h, route].slice(-LIMIT))
+const pop = (h: Route[]): Route[] => (h.length > 1 ? h.slice(0, -1) : [{ name: 'home' }])
+
 const RouterContext = createContext<Router | null>(null)
 
 export function RouterProvider({ initial = { name: 'home' }, children }: { initial?: Route; children: ReactNode }) {
@@ -46,20 +60,23 @@ export function RouterProvider({ initial = { name: 'home' }, children }: { initi
     stopSpeech()
     setHistory(change)
   }, [])
-  const value = useMemo<Router>(
-    () => ({
+  const value = useMemo<Router>(() => {
+    const guarded = (proceed: () => void) => (guardRef.current ? guardRef.current(proceed) : proceed())
+    return {
       route: history.at(-1)!,
-      go: (route) => {
-        const proceed = () => move((h) => (route.name === 'home' ? [route] : [...h, route]))
-        if (guardRef.current) guardRef.current(proceed)
-        else proceed()
-      },
-      replace: (route) => move((h) => [...h.slice(0, -1), route]),
-      back: () => move((h) => (h.length > 1 ? h.slice(0, -1) : [{ name: 'home' }])),
+      go: (route) => guarded(() => move((h) => push(past(h), route))),
+      replace: (route) => move((h) => push(h.slice(0, -1), route)),
+      back: () => move(pop),
+      previous: () => guarded(() => move(pop)),
+      canGoBack: history.length > 1,
+      forget: (gone, to) =>
+        move((h) => {
+          const kept = h.filter((r) => !gone(r)).reduce<Route[]>(push, [])
+          return to || !kept.length ? push(kept, to ?? { name: 'home' }) : kept
+        }),
       guardRef,
-    }),
-    [history, move],
-  )
+    }
+  }, [history, move])
   return <RouterContext value={value}>{children}</RouterContext>
 }
 

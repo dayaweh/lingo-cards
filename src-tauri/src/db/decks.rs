@@ -1,12 +1,13 @@
 use super::{
     cards::{delete_orphan_tags, NOW},
-    Db,
+    settings, Db,
 };
 use crate::{
     error::{AppError, ErrorCode, Result},
     model::{Deck, DeckInput, DeckKind, Mode},
 };
 use rusqlite::{params, Connection, Row};
+use serde_json::{json, Value};
 use tauri::State;
 
 const COLORS: [&str; 5] = ["blue", "sun", "coral", "navy", "mint"];
@@ -146,6 +147,34 @@ fn delete(conn: &mut Connection, id: i64) -> Result<()> {
     Ok(tx.commit()?)
 }
 
+/// A preferência fica em `defaultVoices`, dentro dos ajustes. Sem voz, só esquece a escolha.
+fn choose_voice(conn: &mut Connection, locale: &str, voice_id: Option<&str>) -> Result<usize> {
+    let tx = conn.transaction()?;
+    let mut app = settings::get(&tx, "app")?.filter(Value::is_object).unwrap_or_else(|| json!({}));
+    if !app["defaultVoices"].is_object() {
+        app["defaultVoices"] = json!({});
+    }
+    let mut changed = 0;
+    if let Some(voice) = voice_id {
+        app["defaultVoices"][locale] = voice.into();
+        changed = tx.execute(
+            "UPDATE decks SET voice_id = ?2 WHERE locale = ?1 AND voice_id IS NOT ?2",
+            [locale, voice],
+        )?;
+    } else if let Some(voices) = app["defaultVoices"].as_object_mut() {
+        voices.remove(locale);
+    }
+    settings::set(&tx, "app", &app)?;
+    tx.commit()?;
+    Ok(changed)
+}
+
+/// Define a voz padrão de um sotaque e a usa em todos os baralhos dele. Devolve quantos mudaram.
+#[tauri::command]
+pub fn set_default_voice(db: State<Db>, locale: String, voice_id: Option<String>) -> Result<usize> {
+    choose_voice(&mut db.conn(), &locale, voice_id.as_deref())
+}
+
 #[tauri::command]
 pub fn list_decks(db: State<Db>) -> Result<Vec<Deck>> {
     list(&db.conn())
@@ -188,6 +217,37 @@ pub mod tests {
 
     pub fn new_deck(conn: &Connection) -> i64 {
         create(conn, language()).unwrap().id
+    }
+
+    #[test]
+    fn voz_padrao_muda_so_o_mesmo_sotaque() {
+        let mut conn = test_conn();
+        let american = new_deck(&conn);
+        let british = DeckInput {
+            locale: Some("en-GB".into()),
+            voice_id: Some("en_GB-cori-medium".into()),
+            ..language()
+        };
+        let british = create(&conn, british).unwrap().id;
+        let general = DeckInput {
+            kind: DeckKind::General,
+            ..language()
+        };
+        let general = create(&conn, general).unwrap().id;
+        settings::set(&conn, "app", &json!({ "dailyGoal": 30 })).unwrap();
+
+        let voice = |conn: &Connection, id| get(conn, id).unwrap().input.voice_id;
+        assert_eq!(choose_voice(&mut conn, "en-US", Some("en_US-joe-medium")).unwrap(), 1);
+        assert_eq!(choose_voice(&mut conn, "en-US", Some("en_US-joe-medium")).unwrap(), 0);
+        assert_eq!(voice(&conn, american).as_deref(), Some("en_US-joe-medium"));
+        assert_eq!(voice(&conn, british).as_deref(), Some("en_GB-cori-medium"));
+        assert_eq!(voice(&conn, general), None);
+        let saved = settings::get(&conn, "app").unwrap().unwrap();
+        assert_eq!(saved, json!({ "dailyGoal": 30, "defaultVoices": { "en-US": "en_US-joe-medium" } }));
+
+        assert_eq!(choose_voice(&mut conn, "en-US", None).unwrap(), 0);
+        assert_eq!(voice(&conn, american).as_deref(), Some("en_US-joe-medium"));
+        assert_eq!(settings::get(&conn, "app").unwrap().unwrap()["defaultVoices"], json!({}));
     }
 
     fn add_card(conn: &Connection, deck: i64) {

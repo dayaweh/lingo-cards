@@ -60,19 +60,20 @@ export function mockApi(commands: Partial<typeof api>) {
     vi.spyOn(api, name as keyof typeof api).mockImplementation(run as never)
 }
 
-const here: Route = { name: 'home' }
-function Screen({ page }: { page: ReactNode }) {
+/** Diferente do início de verdade, para ir ao início contar como sair da tela. */
+const testPage = { name: 'home', test: true } as Route
+function Screen({ page, here }: { page: ReactNode; here: Route }) {
   const { route } = useRouter()
   return route === here ? page : <output data-testid="route">{JSON.stringify(route)}</output>
 }
 
 /** Mostra a tela até ela navegar; depois, só o destino em JSON. Voltar leva a `{"name":"home"}`. */
-export function renderPage(page: ReactNode, settings: Partial<Settings> = {}) {
+export function renderPage(page: ReactNode, settings: Partial<Settings> = {}, here = testPage) {
   return render(
     <ToastProvider>
       <SettingsProvider initial={settings}>
         <RouterProvider initial={here}>
-          <Screen page={page} />
+          <Screen page={page} here={here} />
         </RouterProvider>
       </SettingsProvider>
     </ToastProvider>,

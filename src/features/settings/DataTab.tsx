@@ -145,7 +145,7 @@ export function DataTab() {
 }
 
 function RestoreDialog({ backup, onClose }: { backup: BackupInfo; onClose: () => void }) {
-  const { go } = useRouter()
+  const { forget } = useRouter()
   const { reload } = useSettings()
   const toast = useToast()
   const [restoring, setRestoring] = useState(false)
@@ -164,7 +164,8 @@ function RestoreDialog({ backup, onClose }: { backup: BackupInfo; onClose: () =>
       return
     }
     await reload()
-    go({ name: 'home' })
+    // As telas de antes apontam para baralhos que podem não existir no backup.
+    forget(() => true)
     toast({ title: 'Backup restaurado' })
   }
 

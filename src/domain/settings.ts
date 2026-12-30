@@ -19,6 +19,8 @@ export type Settings = {
   reduceMotion: boolean
   /** A pessoa já leu que a tradução envia a frase pela internet. */
   translationAccepted: boolean
+  /** Voz escolhida para cada sotaque: { 'en-US': 'en_US-joe-medium' }. */
+  defaultVoices: Record<string, string>
 }
 
 export const defaultSettings: Settings = {
@@ -35,4 +37,5 @@ export const defaultSettings: Settings = {
   celebrate: true,
   reduceMotion: false,
   translationAccepted: false,
+  defaultVoices: {},
 }

@@ -48,7 +48,7 @@ export function CardView({ item, deck, voices, progress, silent, unplayable, pau
   const root = useRef<HTMLDivElement>(null)
 
   const isLanguage = deck.kind === 'language'
-  const voice = installedVoice(deck, voices.voices)
+  const voice = installedVoice(deck, voices.voices, settings.defaultVoices)
   const audio = useCardAudio(voice?.id, card.front)
   const audioOnly = mode === 'listen' || mode === 'dictation'
   const blocked = isLanguage && !voice && audioOnly
@@ -270,7 +270,8 @@ function MissingVoice({
   onSilent?: () => void
   onOpenVoices: () => void
 }) {
-  const voice = voiceToDownload(deck, voices)
+  const { defaultVoices } = useSettings().settings
+  const voice = voiceToDownload(deck, voices, defaultVoices)
   const state = voice && downloads[voice.id]
   const progress = state?.status === 'downloading' ? state : null
   const error = state?.status === 'failed' ? state.error.message : null

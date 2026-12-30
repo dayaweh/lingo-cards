@@ -1,15 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CircleAlert, Download, LoaderCircle, Play, Plus, Square, Trash2, WifiOff, X } from 'lucide-react'
+import {
+  Check,
+  CircleAlert,
+  Download,
+  Ellipsis,
+  LoaderCircle,
+  Play,
+  Plus,
+  Square,
+  Trash2,
+  WifiOff,
+  X,
+} from 'lucide-react'
 import { api, toAppError, type AppError, type Deck, type Voice } from '../../api'
 import { useRouter } from '../../app/router'
+import { useSettings } from '../../app/settings'
 import { useToast } from '../../app/toast'
 import { TopBar } from '../../app/TopBar'
 import { megabytes, plural } from '../../domain/format'
-import { languageName, languageOf } from '../../domain/languages'
+import { defaultVoice, languageName, languageOf, localeName } from '../../domain/languages'
 import { useSpeech } from '../../services/speech'
 import { Button, Dialog, IconButton, LinkButton, Notice, TextField } from '../../ui'
 import { useVoiceDownloads } from '../../services/voiceDownloads'
 import { groupVoices, isSystemVoice, licenseUrl, sampleFor, voiceDetail } from './voiceInfo'
+import { VoiceMenu, type MenuItem, type MenuPlace } from './VoiceMenu'
 import './voices.css'
 
 const alwaysShown = ['en', 'es', 'fr']
@@ -17,6 +31,7 @@ const alwaysShown = ['en', 'es', 'fr']
 export default function VoicesPage({ language }: { language?: string }) {
   const { go } = useRouter()
   const toast = useToast()
+  const { settings, reload: reloadSettings } = useSettings()
   const { downloads, download, forget, isInstalled } = useVoiceDownloads()
   const [voices, setVoices] = useState<Voice[] | null>(null)
   const [error, setError] = useState<AppError | null>(null)
@@ -39,11 +54,33 @@ export default function VoicesPage({ language }: { language?: string }) {
     api.listDecks().then(setDecks, () => {})
   }, [load])
 
+  /** A troca só acontece com a voz pronta: se o download falhar, tudo fica como estava. */
+  async function makeDefault(voice: Voice) {
+    if (!isInstalled(voice) && !(await download(voice))) return
+    try {
+      const changed = await api.setDefaultVoice(voice.locale, voice.id)
+      await reloadSettings()
+      toast({
+        title: `${voice.name} agora é a voz de ${localeName(voice.locale)}`,
+        text: changed
+          ? `${plural(changed, 'baralho atualizado', 'baralhos atualizados')}. Os novos também vão usar esta voz.`
+          : 'Os baralhos novos vão usar esta voz.',
+      })
+      api.listDecks().then(setDecks, () => {})
+    } catch (e) {
+      toast({ title: 'A voz padrão não mudou', text: toAppError(e).message, bad: true })
+    }
+  }
+
   async function remove(voice: Voice) {
     setDeleting(null)
     try {
       await api.deleteVoice(voice.id)
       forget(voice.id)
+      if (settings.defaultVoices[voice.locale] === voice.id) {
+        await api.setDefaultVoice(voice.locale, null)
+        await reloadSettings()
+      }
       await load()
     } catch (e) {
       toast({ title: 'A voz não foi apagada', text: toAppError(e).message, bad: true })
@@ -127,6 +164,8 @@ export default function VoicesPage({ language }: { language?: string }) {
                       key={voice.id}
                       voice={voice}
                       phrase={sample ?? phrase.trim()}
+                      isDefault={defaultVoice(all, locale, settings.defaultVoices)?.id === voice.id}
+                      onDefault={() => void makeDefault(voice)}
                       onDownload={() => void download(voice)}
                       onDelete={() => setDeleting(voice)}
                     />
@@ -216,11 +255,15 @@ function DownloadFailures({ voices }: { voices: Voice[] }) {
 function VoiceRow({
   voice,
   phrase,
+  isDefault,
+  onDefault,
   onDownload,
   onDelete,
 }: {
   voice: Voice
   phrase: string
+  isDefault: boolean
+  onDefault: () => void
   onDownload: () => void
   onDelete: () => void
 }) {
@@ -231,6 +274,12 @@ function VoiceRow({
   const downloading = current?.status === 'downloading' ? current : null
   const request = { voiceId: voice.id, text: phrase }
 
+  const [menu, setMenu] = useState<MenuPlace | null>(null)
+  const items: MenuItem[] = [{ label: 'Usar como padrão', icon: Check, run: onDefault }]
+  if (installed && phrase) items.push({ label: 'Ouvir', icon: Play, run: () => void speech.play(request) })
+  if (!installed && !downloading) items.push({ label: 'Baixar', icon: Download, run: onDownload })
+  if (installed && !isSystemVoice(voice)) items.push({ label: 'Apagar', icon: Trash2, run: onDelete, danger: true })
+
   // O botão usado some quando o estado muda; sem isto, o teclado voltaria ao começo da tela.
   const actions = useRef<HTMLDivElement>(null)
   const hadFocus = useRef(false)
@@ -239,10 +288,21 @@ function VoiceRow({
   })
 
   return (
-    <li className="voice">
+    // O mesmo menu abre pelo botão "Mais opções", ao alcance do teclado.
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    <li
+      className="voice"
+      onContextMenu={(e) => {
+        e.preventDefault()
+        setMenu({ x: e.clientX, y: e.clientY })
+      }}
+    >
       <SampleButton name={voice.name} request={request} installed={installed} />
       <div className="who">
-        <strong>{voice.name}</strong>
+        <strong>
+          {voice.name}
+          {isDefault && <em>Padrão</em>}
+        </strong>
         <span>{voiceDetail(voice)}</span>
       </div>
       <span className="license">
@@ -283,7 +343,18 @@ function VoiceRow({
             Baixar {megabytes(voice.sizeBytes)}
           </Button>
         )}
+        <IconButton
+          icon={Ellipsis}
+          label={`Mais opções de ${voice.name}`}
+          aria-haspopup="menu"
+          aria-expanded={!!menu}
+          onClick={(e) => {
+            const { left, bottom } = e.currentTarget.getBoundingClientRect()
+            setMenu({ x: left, y: bottom + 4 })
+          }}
+        />
       </div>
+      {menu && <VoiceMenu label={`Voz ${voice.name}`} place={menu} items={items} onClose={() => setMenu(null)} />}
       {speech.statusOf(request) === 'error' && (
         <p className="failed" role="alert">
           {speech.error?.message}

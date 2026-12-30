@@ -87,6 +87,47 @@
   font-size: 19px;
   font-weight: 800;
 }
+.voice .who em {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--link);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+}
+.voice-menu {
+  position: fixed;
+  z-index: 10;
+  display: grid;
+  gap: 2px;
+  min-width: 230px;
+  padding: 8px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--face);
+  color: var(--ink);
+}
+.voice-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  text-align: left;
+}
+.voice-menu button:is(:hover, :focus-visible) {
+  background: var(--soft);
+}
+.voice-menu button:focus-visible {
+  outline-offset: -3px;
+}
+.voice-menu .danger {
+  color: var(--danger);
+}
 .voice .who span,
 .voice .license {
   font-size: 15.5px;

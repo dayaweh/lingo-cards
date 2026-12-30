@@ -50,7 +50,7 @@ const toFields = ({ front, back, example, exampleTranslation, notes, tags }: Car
 })
 
 function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voices: Voice[] | null; front?: string }) {
-  const { back } = useRouter()
+  const { back, forget } = useRouter()
   const { settings, update } = useSettings()
   const body = useRef<HTMLElement>(null)
   const [saved, setSaved] = useState<Fields>(() => (card ? toFields(card) : empty))
@@ -271,7 +271,13 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
           {card ? 'Salvar' : 'Salvar e criar outro'}
         </Button>
       </footer>
-      {deleting && card && <DeleteCard card={card} onClose={() => setDeleting(false)} onDeleted={back} />}
+      {deleting && card && (
+        <DeleteCard
+          card={card}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => forget((r) => 'cardId' in r && r.cardId === card.id)}
+        />
+      )}
       {leaveDialog}
     </div>
   )

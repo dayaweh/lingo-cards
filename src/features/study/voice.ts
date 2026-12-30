@@ -3,16 +3,18 @@ import { defaultVoice, languageName, regionName } from '../../domain/languages'
 import { useVoiceDownloads } from '../../services/voiceDownloads'
 
 /** Voz instalada do mesmo sotaque, de preferência a escolhida no baralho. Nunca de outra variante. */
-export function installedVoice(deck: Deck, voices: Voice[]): Voice | undefined {
+export function installedVoice(deck: Deck, voices: Voice[], chosen: Record<string, string>): Voice | undefined {
   if (!deck.locale) return undefined
   const usable = voices.filter((v) => v.installed && v.locale === deck.locale)
-  return usable.find((v) => v.id === deck.voiceId) ?? defaultVoice(usable, deck.locale)
+  return usable.find((v) => v.id === deck.voiceId) ?? defaultVoice(usable, deck.locale, chosen)
 }
 
 /** A voz a baixar quando não há nenhuma instalada. */
-export function voiceToDownload(deck: Deck, voices: Voice[]): Voice | undefined {
+export function voiceToDownload(deck: Deck, voices: Voice[], chosen: Record<string, string>): Voice | undefined {
   if (!deck.locale) return undefined
-  return voices.find((v) => v.id === deck.voiceId && v.locale === deck.locale) ?? defaultVoice(voices, deck.locale)
+  return (
+    voices.find((v) => v.id === deck.voiceId && v.locale === deck.locale) ?? defaultVoice(voices, deck.locale, chosen)
+  )
 }
 
 /** "francês da França", "inglês dos Estados Unidos" */

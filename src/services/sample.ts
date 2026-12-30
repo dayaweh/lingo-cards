@@ -1,12 +1,12 @@
 import { api } from '../api'
 import { sampleCards } from './sampleCards'
 
-async function create(): Promise<number> {
+async function create(voiceId: string): Promise<number> {
   const { id } = await api.createDeck({
     name: 'Inglês do dia a dia',
     kind: 'language',
     locale: 'en-US',
-    voiceId: 'en_US-kristin-medium',
+    voiceId,
     coverWord: 'hello',
     coverColor: 'blue',
     autoplay: false,
@@ -26,7 +26,7 @@ async function create(): Promise<number> {
 let creating: Promise<number> | undefined
 
 /** Cria o baralho de exemplo e devolve o id. Pedidos ao mesmo tempo recebem o mesmo baralho. */
-export function createSampleDeck(): Promise<number> {
-  creating ??= create().finally(() => (creating = undefined))
+export function createSampleDeck(voiceId = 'en_US-kristin-medium'): Promise<number> {
+  creating ??= create(voiceId).finally(() => (creating = undefined))
   return creating
 }
