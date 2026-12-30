@@ -58,9 +58,11 @@ const names = {
 }[process.platform]
 fs.mkdirSync(out)
 for (const [extension, name] of Object.entries(names)) {
+  // Só o segundo nível: mais fundo ficam as ferramentas de montagem.
   const found = fs
-    .readdirSync(bundles, { recursive: true })
-    .filter((f) => f.endsWith(extension) && !/(^|[\\/])rw\./.test(f))
+    .readdirSync(bundles)
+    .flatMap((dir) => fs.readdirSync(path.join(bundles, dir)).map((f) => path.join(dir, f)))
+    .filter((f) => f.endsWith(extension) && !path.basename(f).startsWith('rw.'))
   if (found.length !== 1) throw new Error(`Esperava um arquivo ${extension}, achei ${found.length}: ${found}`)
   const target = path.join(out, `Lingo-Cards_${version}_${name}`)
   fs.copyFileSync(path.join(bundles, found[0]), target)

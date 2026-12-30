@@ -131,13 +131,14 @@ impl Piper {
         let part = self.cache.temp();
         let mut command = Command::new(self.engine.join(format!("piper_exe{}", std::env::consts::EXE_SUFFIX)));
         command
-            .current_dir(&self.engine)
+            // Na pasta das vozes: com o app em outro disco, só o caminho dele fica inteiro.
+            .current_dir(&self.voices)
             .arg("--espeak_data")
-            .arg("espeak-ng-data")
+            .arg(relative(&self.voices, &self.engine.join("espeak-ng-data")))
             .arg("--model")
-            .arg(relative(&self.engine, &model))
+            .arg(relative(&self.voices, &model))
             .arg("--output_file")
-            .arg(relative(&self.engine, &part.0))
+            .arg(relative(&self.voices, &part.0))
             .arg("--length_scale")
             .arg(length.to_string())
             .arg("--noise_scale")
@@ -497,14 +498,21 @@ mod tests {
 
     #[test]
     fn encerra_o_motor_travado() {
-        let mut stuck = Command::new("ping");
-        stuck.args(["-n", "30", "127.0.0.1"]);
+        let shell = |windows: &[&str], unix: &str| {
+            let mut command = Command::new(if cfg!(windows) { windows[0] } else { "sh" });
+            if cfg!(windows) {
+                command.args(&windows[1..]);
+            } else {
+                command.args(["-c", unix]);
+            }
+            command
+        };
+        let stuck = shell(&["ping", "-n", "30", "127.0.0.1"], "exec sleep 30");
         let start = Instant::now();
         let error = run(stuck, "", Duration::from_millis(200)).unwrap_err();
         assert!(error.message.contains("demorou demais"));
         assert!(start.elapsed() < Duration::from_secs(5));
-        let mut failing = Command::new("cmd");
-        failing.args(["/c", "echo motivo 1>&2 & exit 3"]);
+        let failing = shell(&["cmd", "/c", "echo motivo 1>&2 & exit 3"], "echo motivo >&2; exit 3");
         let message = run(failing, "", TIMEOUT).unwrap_err().message;
         assert!(message.contains("falhou") && !message.contains("motivo"), "{message}");
     }
@@ -515,7 +523,7 @@ mod tests {
     #[ignore]
     fn fala_de_verdade() {
         let base = tempfile::tempdir().unwrap();
-        let dir = base.path().join("João e Zoë");
+        let dir = dunce::canonicalize(base.path()).unwrap().join("João e Zoë");
         let piper = Piper::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("piper"), dir);
         let voice = catalog::find("en_US-kristin-medium").unwrap();
         piper.download(voice, |_| ()).unwrap();
