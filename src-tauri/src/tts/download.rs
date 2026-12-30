@@ -135,7 +135,7 @@ fn request_error(e: ureq::Error) -> AppError {
 }
 
 fn corrupt() -> AppError {
-    AppError::new(ErrorCode::Corrupt, "O arquivo da voz chegou com defeito e foi descartado.")
+    AppError::new(ErrorCode::Corrupt, "O arquivo chegou com defeito e foi descartado.")
 }
 
 fn write_error(e: std::io::Error) -> AppError {
