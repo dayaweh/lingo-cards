@@ -1,7 +1,4 @@
-use super::{
-    catalog::{self, VoiceStatus},
-    piper::Piper,
-};
+use super::{catalog, catalog::VoiceStatus, clean_text, piper::Piper, system, system::SystemVoices, TtsProvider};
 use crate::error::Result;
 use serde::Serialize;
 use tauri::{ipc::Response, AppHandle, Emitter, State};
@@ -18,63 +15,69 @@ struct VoiceProgress {
     total: u64,
 }
 
+/// As do Windows vêm depois: a primeira de cada variante é a sugerida para um baralho novo.
 #[tauri::command]
-pub fn list_voices(piper: State<Piper>) -> Vec<VoiceStatus> {
-    catalog::voices()
-        .into_iter()
-        .map(|v| VoiceStatus {
-            installed: piper.is_installed(&v),
-            voice: v,
-        })
-        .collect()
+pub async fn list_voices(piper: State<'_, Piper>) -> Result<Vec<VoiceStatus>> {
+    let piper = piper.inner().clone();
+    blocking(move || Ok([piper.list(), SystemVoices.list()].concat())).await
 }
 
-/// Avisa o andamento pelo evento `voice-progress`.
+/// Avisa o andamento pelo evento `voice-progress`. `conflict` se a voz já estiver sendo baixada.
 #[tauri::command]
 pub async fn download_voice(app: AppHandle, piper: State<'_, Piper>, voice_id: String) -> Result<()> {
     let piper = piper.inner().clone();
     blocking(move || {
         let voice = catalog::find(&voice_id)?;
-        let total = voice.size_bytes;
-        Ok(piper.download(&voice, |percent| {
-            let _ = app.emit(
-                "voice-progress",
-                VoiceProgress {
-                    voice_id: voice.id.clone(),
-                    received: total * percent / 100,
-                    total,
-                },
-            );
-        })?)
+        piper.download(voice, |received| {
+            let progress = VoiceProgress {
+                voice_id: voice_id.clone(),
+                received,
+                total: voice.size_bytes,
+            };
+            let _ = app.emit("voice-progress", progress);
+        })
     })
     .await
 }
 
+/// O pedido de download em andamento termina com `cancelled`.
 #[tauri::command]
-pub fn cancel_download(_voice_id: String) -> Result<()> {
-    todo!("parte B")
+pub fn cancel_download(piper: State<Piper>, voice_id: String) -> Result<()> {
+    piper.cancel_download(&voice_id);
+    Ok(())
 }
 
+/// Os áudios já gerados continuam no cache e tocam sem a voz.
 #[tauri::command]
-pub fn delete_voice(_piper: State<Piper>, _voice_id: String) -> Result<()> {
-    todo!("parte B")
+pub async fn delete_voice(piper: State<'_, Piper>, voice_id: String) -> Result<()> {
+    let piper = piper.inner().clone();
+    blocking(move || piper.delete(catalog::find(&voice_id)?)).await
 }
 
 /// WAV pronto para tocar. `no_voice` se a voz não estiver instalada.
 #[tauri::command]
 pub async fn synthesize(piper: State<'_, Piper>, voice_id: String, text: String, slow: bool) -> Result<Response> {
     let piper = piper.inner().clone();
-    blocking(move || Ok(piper.synthesize(&catalog::find(&voice_id)?, &text, slow)?))
-        .await
-        .map(Response::new)
+    blocking(move || {
+        let text = clean_text(&text)?;
+        if voice_id.starts_with(system::PREFIX) {
+            SystemVoices.synthesize(&voice_id, &text, slow)
+        } else {
+            piper.synthesize(&voice_id, &text, slow)
+        }
+    })
+    .await
+    .map(Response::new)
 }
 
 #[tauri::command]
-pub fn audio_cache_size() -> Result<u64> {
-    todo!("parte B")
+pub async fn audio_cache_size(piper: State<'_, Piper>) -> Result<u64> {
+    let piper = piper.inner().clone();
+    blocking(move || Ok(piper.cache.size())).await
 }
 
 #[tauri::command]
-pub fn clear_audio_cache() -> Result<()> {
-    todo!("parte B")
+pub async fn clear_audio_cache(piper: State<'_, Piper>) -> Result<()> {
+    let piper = piper.inner().clone();
+    blocking(move || piper.cache.clear()).await
 }

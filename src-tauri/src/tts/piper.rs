@@ -1,109 +1,141 @@
-use super::catalog::Voice;
+use super::{
+    cache::{remove_partials, AudioCache, Partial},
+    catalog::{self, Voice, VoiceFile, VoiceStatus},
+    download::{check_space, Downloads},
+    TtsProvider, SLOW,
+};
+use crate::error::{AppError, ErrorCode, Result};
 use md5::{Digest, Md5};
 use std::{
     fs,
-    io::{Read, Write},
+    io::{ErrorKind, Read, Write},
     path::{Component, Path, PathBuf},
     process::{Command, Stdio},
+    thread,
+    time::{Duration, Instant},
 };
 
 /// Entra no nome do cache: mudar o motor ou o formato gera os áudios de novo.
 const ENGINE: &str = "piper-1.9.3-pcm16";
-const SLOW: f64 = 1.4;
+/// Gerar leva poucos segundos; passar disso é travamento.
+const TIMEOUT: Duration = Duration::from_secs(60);
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
 #[derive(Clone)]
 pub struct Piper {
     engine: PathBuf,
     voices: PathBuf,
-    cache: PathBuf,
-}
-
-/// Apaga o arquivo temporário se a operação parar no meio.
-struct Partial(PathBuf);
-impl Drop for Partial {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
-    }
+    base_url: String,
+    downloads: Downloads,
+    pub cache: AudioCache,
 }
 
 impl Piper {
+    /// Abre as pastas do app e apaga o que ficou pela metade na última vez.
     pub fn new(engine: PathBuf, data: PathBuf) -> Self {
+        let (voices, audio) = (data.join("voices"), data.join("audio"));
+        remove_partials(&voices);
+        remove_partials(&audio);
+        Self::at(engine, voices, audio)
+    }
+
+    fn at(engine: PathBuf, voices: PathBuf, audio: PathBuf) -> Self {
         Self {
             engine,
-            voices: data.join("voices"),
-            cache: data.join("audio"),
+            voices,
+            base_url: catalog::BASE.into(),
+            downloads: Downloads::default(),
+            cache: AudioCache::new(audio),
         }
     }
 
     /// Nome local: "voz.onnx", "voz.onnx.json" e "voz.MODEL_CARD.txt" (a licença acompanha a voz).
-    fn local(&self, voice: &Voice, remote: &str) -> PathBuf {
-        let name = remote.rsplit('/').next().unwrap_or(remote);
-        if name == "MODEL_CARD" {
-            self.voices.join(format!("{}.MODEL_CARD.txt", voice.id))
-        } else {
-            self.voices.join(name)
-        }
+    fn local(&self, voice: &Voice, file: &VoiceFile) -> PathBuf {
+        let name = file.path.rsplit('/').next().unwrap_or(&file.path);
+        let end = match name.find(".onnx") {
+            Some(at) => &name[at..],
+            None => ".MODEL_CARD.txt",
+        };
+        self.voices.join(format!("{}{end}", voice.id))
     }
 
     pub fn is_installed(&self, voice: &Voice) -> bool {
         voice
             .files
             .iter()
-            .all(|f| fs::metadata(self.local(voice, &f.path)).is_ok_and(|m| m.len() == f.size))
+            .all(|f| fs::metadata(self.local(voice, f)).is_ok_and(|m| m.len() == f.size))
     }
 
-    pub fn download(&self, voice: &Voice, mut progress: impl FnMut(u64)) -> Result<(), String> {
-        fs::create_dir_all(&self.voices).map_err(io)?;
-        let total: u64 = voice.files.iter().map(|f| f.size).sum();
-        let (mut done, mut last) = (0u64, u64::MAX);
+    /// `progress` recebe o total de bytes já baixados, no máximo dez vezes por segundo e sempre no fim.
+    pub fn download(&self, voice: &Voice, mut progress: impl FnMut(u64)) -> Result<()> {
+        let running = self.downloads.start(&voice.id)?;
+        if self.is_installed(voice) {
+            return Ok(());
+        }
+        fs::create_dir_all(&self.voices)?;
+        check_space(&self.voices, voice.size_bytes)?;
+        let (mut received, mut last) = (0, None::<Instant>);
+        let mut parts = vec![];
         for file in &voice.files {
-            let mut response = ureq::get(file.url())
-                .call()
-                .map_err(|e| format!("Não foi possível baixar a voz: {e}"))?;
-            let part = Partial(self.local(voice, &file.path).with_extension("part"));
-            save_checked(response.body_mut().as_reader(), &part.0, file.size, &file.md5, |n| {
-                done += n;
-                let percent = done * 100 / total;
-                if percent != last {
-                    last = percent;
-                    progress(percent);
+            let target = self.local(voice, file);
+            let mut part = target.clone().into_os_string();
+            part.push(".part");
+            let part = Partial(part.into());
+            running.save(format!("{}/{}", self.base_url, file.path), &part.0, file, |n| {
+                received += n;
+                if received == voice.size_bytes || last.is_none_or(|t| t.elapsed() >= PROGRESS_INTERVAL) {
+                    last = Some(Instant::now());
+                    progress(received);
                 }
             })?;
-            fs::rename(&part.0, self.local(voice, &file.path)).map_err(io)?;
+            parts.push((part, target));
+        }
+        // Só com os três conferidos a voz passa a existir.
+        for (part, target) in &parts {
+            fs::rename(&part.0, target)?;
         }
         Ok(())
     }
 
-    pub fn synthesize(&self, voice: &Voice, text: &str, slow: bool) -> Result<Vec<u8>, String> {
-        // O Piper trata cada linha como uma frase separada; aqui o texto é uma só.
-        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-        if text.is_empty() {
-            return Err("Escreva uma frase para ouvir.".into());
-        }
-        let name = cache_name(&voice.id, &text, slow);
-        let target = self.cache.join(&name);
-        if let Ok(bytes) = fs::read(&target) {
-            return Ok(bytes);
-        }
-        if !self.is_installed(voice) {
-            return Err(format!("A voz {} ainda não foi baixada.", voice.name));
-        }
-        fs::create_dir_all(&self.cache).map_err(io)?;
+    pub fn cancel_download(&self, voice_id: &str) {
+        self.downloads.cancel(voice_id);
+    }
 
-        let config: serde_json::Value = serde_json::from_slice(&fs::read(self.voices.join(format!("{}.onnx.json", voice.id))).map_err(io)?)
-            .map_err(|e| e.to_string())?;
+    /// Os áudios já gerados com a voz ficam no cache: continuam certos e tocam sem ela.
+    pub fn delete(&self, voice: &Voice) -> Result<()> {
+        // Reserva a voz: apagar no meio de um download deixaria só uma parte dos arquivos.
+        let _running = self.downloads.start(&voice.id)?;
+        for file in &voice.files {
+            match fs::remove_file(self.local(voice, file)) {
+                Err(e) if e.kind() != ErrorKind::NotFound => {
+                    let message = format!("A voz não pôde ser apagada. Se ela estiver em uso, tente de novo em instantes. ({e})");
+                    return Err(AppError::new(ErrorCode::Internal, message));
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    fn generate(&self, voice: &Voice, text: &str, slow: bool) -> Result<Vec<u8>> {
+        if !self.is_installed(voice) {
+            let message = format!("A voz {} ainda não foi baixada.", voice.name);
+            return Err(AppError::new(ErrorCode::NoVoice, message));
+        }
+        let model = self.voices.join(format!("{}.onnx", voice.id));
+        let config: serde_json::Value = serde_json::from_slice(&fs::read(self.voices.join(format!("{}.onnx.json", voice.id)))?)?;
         // O programa usa valores genéricos se não receber os que foram ajustados para cada voz.
         let tuned = |key: &str, fallback: f64| config["inference"][key].as_f64().unwrap_or(fallback);
         let length = tuned("length_scale", 1.0) * if slow { SLOW } else { 1.0 };
 
-        let part = Partial(self.cache.join(format!("{name}.{}.part", std::process::id())));
+        let part = self.cache.temp();
         let mut command = Command::new(self.engine.join("piper_exe.exe"));
         command
             .current_dir(&self.engine)
             .arg("--espeak_data")
             .arg("espeak-ng-data")
             .arg("--model")
-            .arg(relative(&self.engine, &self.voices.join(format!("{}.onnx", voice.id))))
+            .arg(relative(&self.engine, &model))
             .arg("--output_file")
             .arg(relative(&self.engine, &part.0))
             .arg("--length_scale")
@@ -111,31 +143,66 @@ impl Piper {
             .arg("--noise_scale")
             .arg(tuned("noise_scale", 0.667).to_string())
             .arg("--noise_w")
-            .arg(tuned("noise_w", 0.8).to_string())
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped());
-        #[cfg(windows)]
-        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // sem janela de console
-        let mut child = command.spawn().map_err(|e| format!("O motor de voz não abriu: {e}"))?;
-        child
-            .stdin
-            .take()
-            .expect("stdin")
-            .write_all(format!("{text}\n").as_bytes())
-            .map_err(io)?;
-        let output = child.wait_with_output().map_err(io)?;
-        let bytes = fs::read(&part.0)
-            .ok()
-            .filter(|_| output.status.success())
-            .and_then(|b| to_pcm16(&b));
-        let Some(bytes) = bytes else {
-            return Err(format!("O motor de voz falhou: {}", String::from_utf8_lossy(&output.stderr).trim()));
-        };
-        fs::write(&part.0, &bytes).map_err(io)?;
-        fs::rename(&part.0, &target).map_err(io)?;
-        Ok(bytes)
+            .arg(tuned("noise_w", 0.8).to_string());
+        let errors = run(command, &format!("{text}\n"), TIMEOUT)?;
+        fs::read(&part.0).ok().and_then(|b| to_pcm16(&b)).ok_or_else(|| {
+            let message = format!("O motor de voz não gerou áudio para este texto. {errors}");
+            AppError::new(ErrorCode::Internal, message.trim_end())
+        })
     }
+}
+
+impl TtsProvider for Piper {
+    fn list(&self) -> Vec<VoiceStatus> {
+        let status = |v: &Voice| VoiceStatus {
+            installed: self.is_installed(v),
+            voice: v.clone(),
+        };
+        catalog::voices().iter().map(status).collect()
+    }
+
+    fn synthesize(&self, voice_id: &str, text: &str, slow: bool) -> Result<Vec<u8>> {
+        let voice = catalog::find(voice_id)?;
+        self.cache
+            .get_or_make(&cache_name(voice_id, text, slow), || self.generate(voice, text, slow))
+    }
+}
+
+/// Roda o motor com `input` na entrada e devolve o que ele escreveu em stderr. Encerra se passar do tempo.
+fn run(mut command: Command, input: &str, timeout: Duration) -> Result<String> {
+    let failed = |message: String| AppError::new(ErrorCode::Internal, message);
+    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // sem janela de console
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| failed(format!("O motor de voz não abriu: {e}")))?;
+    // Se ele fechar antes de ler, o motivo está no código de saída e em stderr.
+    let _ = child.stdin.take().expect("stdin").write_all(input.as_bytes());
+    let mut stderr = child.stderr.take().expect("stderr");
+    let errors = thread::spawn(move || {
+        let mut bytes = vec![];
+        let _ = stderr.read_to_end(&mut bytes);
+        String::from_utf8_lossy(&bytes).trim().to_string()
+    });
+    let start = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if start.elapsed() > timeout {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(failed("O motor de voz demorou demais e foi encerrado.".into()));
+        }
+        thread::sleep(Duration::from_millis(5));
+    };
+    let errors = errors.join().unwrap_or_default();
+    if !status.success() {
+        return Err(failed(format!("O motor de voz falhou: {errors}")));
+    }
+    Ok(errors)
 }
 
 /// O Piper grava WAV mono em 32 bits (float); em 16 bits soa igual e ocupa metade do disco.
@@ -201,11 +268,7 @@ fn relative(from: &Path, to: &Path) -> PathBuf {
     up.chain(to.components().skip(common)).collect()
 }
 
-fn io(e: std::io::Error) -> String {
-    format!("Erro ao acessar arquivos: {e}")
-}
-
-fn hex(digest: impl AsRef<[u8]>) -> String {
+pub fn hex(digest: impl AsRef<[u8]>) -> String {
     digest.as_ref().iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -213,45 +276,16 @@ fn cache_name(voice: &str, text: &str, slow: bool) -> String {
     format!("{}.wav", hex(Md5::digest(format!("{ENGINE}\0{voice}\0{slow}\0{text}"))))
 }
 
-fn save_checked(mut source: impl Read, target: &Path, size: u64, md5: &str, mut progress: impl FnMut(u64)) -> Result<(), String> {
-    let mut file = fs::File::create(target).map_err(io)?;
-    let (mut hash, mut total, mut buffer) = (Md5::new(), 0u64, vec![0u8; 64 * 1024]);
-    loop {
-        let n = source
-            .read(&mut buffer)
-            .map_err(|_| "A conexão caiu durante o download.".to_string())?;
-        if n == 0 {
-            break;
-        }
-        total += n as u64;
-        if total > size {
-            break;
-        }
-        hash.update(&buffer[..n]);
-        file.write_all(&buffer[..n]).map_err(io)?;
-        progress(n as u64);
-    }
-    if total != size || hex(hash.finalize()) != md5 {
-        return Err("O arquivo da voz chegou com defeito e foi descartado.".into());
-    }
-    file.sync_all().map_err(io)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tts::catalog;
-
-    #[test]
-    fn recusa_download_corrompido() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("x");
-        let good = "5d41402abc4b2a76b9719d911017c592"; // md5 de "hello"
-        assert!(save_checked(&b"hello"[..], &path, 5, good, |_| ()).is_ok());
-        assert!(save_checked(&b"hellO"[..], &path, 5, good, |_| ()).is_err());
-        assert!(save_checked(&b"hell"[..], &path, 5, good, |_| ()).is_err());
-        assert!(save_checked(&b"hello!"[..], &path, 5, good, |_| ()).is_err());
-    }
+    use std::{
+        net::{Shutdown, TcpListener, TcpStream},
+        sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc,
+        },
+    };
 
     #[test]
     fn cache_separa_voz_velocidade_e_texto() {
@@ -289,37 +323,223 @@ mod tests {
         assert!(to_pcm16(b"").is_none());
     }
 
-    #[test]
-    fn catalogo_e_valido() {
-        for v in catalog::voices() {
-            assert_eq!(v.files.len(), 3, "{}", v.id);
-            assert!(v.id.replace('_', "-").starts_with(&v.locale));
+    /// O que o servidor de teste faz com o modelo; os outros dois arquivos chegam sempre certos.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Model {
+        Complete,
+        Damaged,
+        Cut,
+        /// Manda metade e para, sem fechar a conexão.
+        Stalled,
+        Missing,
+    }
+
+    const MODEL_SIZE: usize = 3_000_000;
+
+    fn content(path: &str) -> Vec<u8> {
+        match path.ends_with(".onnx") {
+            true => (0..MODEL_SIZE).map(|i| (i % 251) as u8).collect(),
+            false => path.as_bytes().to_vec(),
         }
     }
 
-    /// Baixa todas as vozes da prova na pasta do app e gera áudio normal e lento.
-    /// Usa internet: `cargo test -- --ignored prova_de_voz --nocapture`
+    /// Voz de mentira servida por um HTTP local, com contagem de pedidos.
+    fn served(model: Model) -> (tempfile::TempDir, Piper, Voice, Arc<AtomicUsize>) {
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base_url = format!("http://{}", server.local_addr().unwrap());
+        let requests = Arc::<AtomicUsize>::default();
+        let count = requests.clone();
+        thread::spawn(move || {
+            for connection in server.incoming().flatten() {
+                count.fetch_add(1, Ordering::Relaxed);
+                thread::spawn(move || answer(connection, model));
+            }
+        });
+        let files = ["a/x.onnx", "a/x.onnx.json", "a/MODEL_CARD"].map(|path| VoiceFile {
+            path: path.into(),
+            size: content(path).len() as u64,
+            md5: hex(Md5::digest(content(path))),
+        });
+        let voice = Voice {
+            id: "teste".into(),
+            name: "Teste".into(),
+            locale: "en-US".into(),
+            label: "Estados Unidos".into(),
+            license: "CC0".into(),
+            size_bytes: files.iter().map(|f| f.size).sum(),
+            files: files.into(),
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut piper = Piper::new(dir.path().join("piper"), dir.path().into());
+        piper.base_url = base_url;
+        (dir, piper, voice, requests)
+    }
+
+    fn answer(mut connection: TcpStream, model: Model) {
+        let mut request = vec![0; 4096];
+        let n = connection.read(&mut request).unwrap_or(0);
+        let request = String::from_utf8_lossy(&request[..n]).to_string();
+        let path = request.split(' ').nth(1).unwrap_or_default().to_string();
+        let mut body = content(path.trim_start_matches('/'));
+        let model = if path.ends_with(".onnx") { model } else { Model::Complete };
+        if model == Model::Missing {
+            let _ = connection.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            return;
+        }
+        let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+        match model {
+            Model::Damaged => body[1000] ^= 1,
+            Model::Cut | Model::Stalled => body.truncate(MODEL_SIZE / 2),
+            _ => {}
+        }
+        let _ = connection.write_all(head.as_bytes());
+        let _ = connection.write_all(&body);
+        if model == Model::Stalled {
+            thread::sleep(Duration::from_secs(30));
+        }
+        let _ = connection.shutdown(Shutdown::Write);
+    }
+
+    fn files_in(piper: &Piper) -> usize {
+        fs::read_dir(&piper.voices).map_or(0, |d| d.count())
+    }
+
+    #[test]
+    fn baixa_avisa_o_progresso_e_apaga() {
+        let (_dir, piper, voice, requests) = served(Model::Complete);
+        let mut progress = vec![];
+        let start = Instant::now();
+        piper.download(&voice, |n| progress.push(n)).unwrap();
+        let most = start.elapsed().as_millis() / PROGRESS_INTERVAL.as_millis() + 2;
+        assert!(piper.is_installed(&voice));
+        assert_eq!(files_in(&piper), 3, "sem temporários");
+        assert_eq!(progress.last(), Some(&voice.size_bytes));
+        assert!(progress.is_sorted() && progress.len() as u128 <= most, "{} avisos", progress.len());
+
+        piper.download(&voice, |_| ()).unwrap();
+        assert_eq!(requests.load(Ordering::Relaxed), 3, "a voz instalada não é baixada de novo");
+        piper.delete(&voice).unwrap();
+        piper.delete(&voice).unwrap();
+        assert_eq!(files_in(&piper), 0);
+    }
+
+    #[test]
+    fn download_com_problema_nao_deixa_restos() {
+        for (model, code) in [
+            (Model::Damaged, ErrorCode::Corrupt),
+            (Model::Cut, ErrorCode::Corrupt),
+            (Model::Missing, ErrorCode::Internal),
+        ] {
+            let (_dir, piper, voice, _) = served(model);
+            assert_eq!(piper.download(&voice, |_| ()).unwrap_err().code, code);
+            assert!(!piper.is_installed(&voice));
+            assert_eq!(files_in(&piper), 0);
+        }
+    }
+
+    #[test]
+    fn sem_servidor_e_offline() {
+        let (_dir, mut piper, voice, _) = served(Model::Complete);
+        let closed = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        piper.base_url = format!("http://{closed}");
+        assert_eq!(piper.download(&voice, |_| ()).unwrap_err().code, ErrorCode::Offline);
+        assert_eq!(files_in(&piper), 0);
+    }
+
+    #[test]
+    fn cancela_na_hora_mesmo_com_a_conexao_parada() {
+        let (_dir, piper, voice, _) = served(Model::Stalled);
+        piper.cancel_download(&voice.id); // sem download, não faz nada
+        let start = Instant::now();
+        thread::scope(|s| {
+            let first = s.spawn(|| piper.download(&voice, |_| ()));
+            while files_in(&piper) == 0 {
+                thread::sleep(Duration::from_millis(5));
+            }
+            // O segundo pedido e o de apagar são recusados sem estragar o primeiro.
+            assert_eq!(piper.download(&voice, |_| ()).unwrap_err().code, ErrorCode::Conflict);
+            assert_eq!(piper.delete(&voice).unwrap_err().code, ErrorCode::Conflict);
+            assert_eq!(files_in(&piper), 1);
+            piper.cancel_download(&voice.id);
+            assert_eq!(first.join().unwrap().unwrap_err().code, ErrorCode::Cancelled);
+        });
+        assert!(start.elapsed() < Duration::from_secs(5));
+        assert_eq!(files_in(&piper), 0);
+    }
+
+    #[test]
+    fn abrir_o_app_apaga_o_que_ficou_pela_metade() {
+        let dir = tempfile::tempdir().unwrap();
+        for sub in ["voices", "audio"] {
+            fs::create_dir(dir.path().join(sub)).unwrap();
+            fs::write(dir.path().join(sub).join("x.part"), "x").unwrap();
+        }
+        fs::write(dir.path().join("voices/x.onnx"), "x").unwrap();
+        let piper = Piper::new(PathBuf::new(), dir.path().into());
+        assert_eq!(files_in(&piper), 1);
+        assert_eq!(fs::read_dir(dir.path().join("audio")).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn sem_a_voz_avisa_mas_o_audio_guardado_toca() {
+        let dir = tempfile::tempdir().unwrap();
+        let piper = Piper::new(PathBuf::new(), dir.path().into());
+        let voice = "en_US-joe-medium";
+        assert_eq!(piper.synthesize(voice, "hi", false).unwrap_err().code, ErrorCode::NoVoice);
+        fs::write(dir.path().join("audio").join(cache_name(voice, "hi", false)), "wav").unwrap();
+        assert_eq!(piper.synthesize(voice, "hi", false).unwrap(), b"wav");
+    }
+
+    #[test]
+    fn encerra_o_motor_travado() {
+        let mut stuck = Command::new("ping");
+        stuck.args(["-n", "30", "127.0.0.1"]);
+        let start = Instant::now();
+        let error = run(stuck, "", Duration::from_millis(200)).unwrap_err();
+        assert!(error.message.contains("demorou demais"));
+        assert!(start.elapsed() < Duration::from_secs(5));
+        let mut failing = Command::new("cmd");
+        failing.args(["/c", "echo motivo 1>&2 & exit 3"]);
+        assert!(run(failing, "", TIMEOUT).unwrap_err().message.ends_with("motivo"));
+    }
+
+    /// As nove vozes da prova original, lidas da pasta do app (baixa as que faltarem). Os áudios vão para uma
+    /// pasta temporária. `cargo test -- --ignored prova_de_voz --nocapture`
     #[test]
     #[ignore]
     fn prova_de_voz() {
         let data = PathBuf::from(std::env::var("LOCALAPPDATA").unwrap()).join("io.github.dayaweh.lingocards");
-        let piper = Piper::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("piper"), data);
-        std::thread::scope(|s| {
-            for v in catalog::voices().into_iter().filter(|v| !piper.is_installed(v)) {
+        let audio = tempfile::tempdir().unwrap();
+        let engine = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("piper");
+        let piper = Piper::at(engine, data.join("voices"), audio.path().into());
+        let voices = [
+            "en_US-kristin-medium",
+            "en_US-joe-medium",
+            "en_US-hfc_female-medium",
+            "en_GB-cori-medium",
+            "es_MX-ald-medium",
+            "es_MX-claude-high",
+            "es_ES-davefx-medium",
+            "fr_FR-siwis-medium",
+            "fr_FR-gilles-medium",
+        ]
+        .map(|id| catalog::find(id).unwrap());
+        thread::scope(|s| {
+            for v in voices {
                 let piper = &piper;
-                s.spawn(move || piper.download(&v, |_| ()).unwrap());
+                s.spawn(move || piper.download(v, |_| ()).unwrap());
             }
         });
-        for v in catalog::voices() {
+        for v in voices {
             let text = match &v.locale[..2] {
                 "es" => "¿Podría repetirlo, por favor?",
                 "fr" => "Pouvez-vous répéter, s'il vous plaît ?",
                 _ => "Could you say that again, please?",
             };
-            let start = std::time::Instant::now();
-            let normal = piper.synthesize(&v, text, false).unwrap();
+            let start = Instant::now();
+            let normal = piper.synthesize(&v.id, text, false).unwrap();
             let first = start.elapsed();
-            let slow = piper.synthesize(&v, text, true).unwrap();
+            let slow = piper.synthesize(&v.id, text, true).unwrap();
             let seconds = |b: &[u8]| (b.len() - 44) as f64 / 2.0 / 22050.0;
             println!(
                 "{:26} gerou em {:4} ms | normal {:.2} s | devagar {:.2} s",
@@ -329,6 +549,17 @@ mod tests {
                 seconds(&slow)
             );
             assert!(seconds(&slow) > seconds(&normal) * 1.15);
+        }
+        for text in [
+            "...",
+            "👋",
+            "你好 Привет مرحبا",
+            "<b>&amp;</b> \"x\" \\ %s [[ a ]]",
+            &"Long sentence here. ".repeat(50),
+        ] {
+            let start = Instant::now();
+            let result = piper.synthesize(&voices[0].id, text, false).map(|b| b.len());
+            println!("{:.20}: {result:?} em {:?}", text, start.elapsed());
         }
     }
 }

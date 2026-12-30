@@ -24,7 +24,16 @@ md-5 = "0.10"
 dunce = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+windows = { version = "0.62", features = [
+  "Data_Xml_Dom",
+  "Foundation",
+  "Globalization",
+  "Media_Core",
+  "Media_SpeechSynthesis",
+  "Storage_Streams",
+  "UI_Notifications",
+  "Win32_Storage_FileSystem",
+] }
 windows-registry = "0.6"
 
 [dev-dependencies]
