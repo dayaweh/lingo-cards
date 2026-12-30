@@ -15,7 +15,7 @@ use std::{
 pub const APPLICATION_ID: i32 = 0x4C6E_476F;
 
 /// Cada item leva o banco da versão `índice` para a seguinte. Só acrescentar no fim, nunca editar os antigos.
-const MIGRATIONS: &[&str] = &[include_str!("schema_v1.sql")];
+pub const MIGRATIONS: &[&str] = &[include_str!("schema_v1.sql")];
 
 pub struct Db(Mutex<Connection>);
 
@@ -39,14 +39,19 @@ fn prepare(mut conn: Connection) -> Result<Connection> {
 }
 
 pub fn migrate(conn: &mut Connection) -> Result<()> {
+    apply(conn, MIGRATIONS)
+}
+
+/// `migrations` separado para conferir um backup na versão em que foi feito.
+pub fn apply(conn: &mut Connection, migrations: &[&str]) -> Result<()> {
     let version: usize = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
-    if version > MIGRATIONS.len() {
+    if version > migrations.len() {
         return Err(AppError::new(
             ErrorCode::Invalid,
             "Estes dados são de uma versão mais nova do Lingo Cards. Atualize o app.",
         ));
     }
-    for (i, sql) in MIGRATIONS.iter().enumerate().skip(version) {
+    for (i, sql) in migrations.iter().enumerate().skip(version) {
         let tx = conn.transaction()?;
         tx.execute_batch(sql)?;
         tx.pragma_update(None, "application_id", APPLICATION_ID)?;
