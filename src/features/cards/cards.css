@@ -1,0 +1,330 @@
+/* Baralho */
+.deck-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.deck-header .cover {
+  margin: 0 7px 7px 0;
+}
+.deck-header .cover::before {
+  display: none;
+}
+.deck-header .text {
+  flex: 1;
+  min-width: 0;
+}
+.deck-header h1 {
+  font-size: 36px;
+  line-height: 44px;
+  overflow-wrap: anywhere;
+}
+.deck-header p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.25em;
+}
+.deck-header .link-btn {
+  min-height: 24px;
+  margin-left: 10px;
+}
+.card-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 29px;
+}
+.card-tools .link-btn {
+  margin-right: 12px;
+}
+.card-tools > .control {
+  max-width: 220px;
+}
+.search {
+  position: relative;
+  flex: 0 1 380px;
+  min-width: 180px;
+}
+.search > svg {
+  position: absolute;
+  left: 18px;
+  top: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.search .control {
+  min-height: 48px;
+  padding: 8px 48px;
+  font-size: 16px;
+}
+.search .icon-btn {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+}
+.card-list {
+  margin-top: 18px;
+}
+.card-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 74px;
+  padding: 0 16px;
+  border-bottom: 1.5px solid var(--line);
+}
+.card-list li:is(:hover, :focus-within) {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.card-list .speak {
+  width: 44px;
+  height: 44px;
+  margin: 0 -11px;
+  background: none;
+  box-shadow: none;
+  color: var(--link);
+}
+.card-list .speak:active {
+  transform: none;
+}
+.card-list .texts {
+  flex: 0 1 480px;
+  min-width: 0;
+  padding: 8px 0;
+  border-radius: 6px;
+  text-align: left;
+}
+.card-list .texts > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-list .texts strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+.card-list .texts span {
+  font-size: 15.5px;
+  color: var(--muted);
+}
+.card-list .tags {
+  display: flex;
+  flex: 0 0 180px;
+  gap: 6px;
+  overflow: hidden;
+}
+.card-list .tag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-list li:is(:hover, :focus-within) .tag {
+  background: var(--face);
+}
+:root[data-theme='dark'] .card-list li:is(:hover, :focus-within) .tag {
+  background: var(--line);
+}
+.card-list .due {
+  margin-right: auto;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.card-list .today {
+  color: var(--link);
+}
+/* Os botões existem sempre, para o teclado; só aparecem na linha em uso. */
+.card-list .actions {
+  display: flex;
+  margin-right: -10px;
+  opacity: 0;
+}
+.card-list .actions .icon-btn {
+  width: 38px;
+  color: var(--ink);
+}
+.card-list .actions .danger {
+  color: var(--danger);
+}
+.card-list .actions .icon-btn:hover {
+  background: var(--face);
+}
+.card-list .hint-more {
+  position: absolute;
+  right: 16px;
+  color: var(--muted);
+}
+.card-list li:is(:hover, :focus-within) .actions {
+  opacity: 1;
+}
+.card-list li:is(:hover, :focus-within) .hint-more {
+  display: none;
+}
+.more {
+  padding: 16px;
+  text-align: center;
+}
+.no-results {
+  margin-top: 66px;
+}
+.no-results h2 {
+  font-size: 28px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.no-results .row {
+  margin-top: 20px;
+}
+.no-results .btn {
+  max-width: 600px;
+  overflow: hidden;
+}
+.empty-deck {
+  margin-top: 98px;
+}
+.empty-deck h2 {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 52px;
+}
+.empty-deck p {
+  margin: 16px 0 32px;
+  font-size: 19px;
+}
+
+/* Cartão */
+.card-form {
+  padding-bottom: 16px;
+}
+.card-form .title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.card-form h1,
+.paste-page h1 {
+  font-size: 38px;
+  line-height: 46px;
+}
+.card-form .title span {
+  font-weight: 600;
+  color: var(--muted);
+}
+.card-form .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 660fr) minmax(0, 372fr);
+  gap: 24px 56px;
+  align-items: start;
+  margin-top: 22px;
+}
+.card-form .stack {
+  display: grid;
+  gap: 16px;
+}
+.with-button,
+.examples {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+/* 27px é a altura do rótulo: o botão alinha com o campo mesmo quando há aviso embaixo. */
+.with-button > :is(.btn, .speak) {
+  flex: none;
+  min-height: 60px;
+  margin-top: 27px;
+}
+.with-button .btn {
+  font-size: 17px;
+}
+.with-button .speak {
+  width: 72px;
+  border-radius: 14px;
+  background: var(--sun);
+  color: var(--navy);
+  box-shadow: 0 4px 0 var(--sun-deep);
+}
+.with-button .speak:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--sun-deep);
+}
+.with-button .speak svg {
+  width: 30px;
+  height: 30px;
+}
+.with-button .speak:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.consent {
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.consent strong {
+  font-size: 18px;
+  font-weight: 800;
+}
+.consent p {
+  margin: 10px 0;
+  font-size: 16px;
+}
+
+/* Colar lista */
+.paste-page > p {
+  margin: 6px 0 24px;
+}
+.paste-page > :is(.consent, .notice) {
+  margin-top: 16px;
+}
+.paste-box {
+  height: 430px;
+  overflow: hidden auto;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(to right, var(--bg) 50%, var(--soft) 50%);
+}
+.paste-box:focus-within {
+  border-color: var(--link);
+}
+.paste-lines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 100%;
+}
+/* Mesma altura de linha dos dois lados: cada frase fica ao lado da sua prévia. */
+.paste-lines > * {
+  padding: 13px 22px;
+  font-size: 19px;
+  line-height: 42px;
+}
+.paste-lines textarea {
+  border: 0;
+  outline: 0;
+  background: none;
+  font-weight: 500;
+  resize: none;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.paste-lines li {
+  height: 42px;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paste-lines :is(.repeated, .no-front) {
+  color: var(--danger);
+}
+.paste-footer output {
+  font-weight: 700;
+}
+.paste-footer {
+  border-top-color: transparent;
+}
