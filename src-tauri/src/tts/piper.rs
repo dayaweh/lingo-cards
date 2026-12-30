@@ -33,6 +33,10 @@ pub struct Piper {
 impl Piper {
     /// Abre as pastas do app e apaga o que ficou pela metade na última vez.
     pub fn new(engine: PathBuf, data: PathBuf) -> Self {
+        // Um caminho pode vir com o nome curto do Windows (JOAO~1), e aí `relative` não veria a parte em comum.
+        let full = |dir: PathBuf| dunce::canonicalize(&dir).unwrap_or(dir);
+        let _ = fs::create_dir_all(&data);
+        let (engine, data) = (full(engine), full(data));
         let (voices, audio) = (data.join("voices"), data.join("audio"));
         remove_partials(&voices);
         remove_partials(&audio);
@@ -523,7 +527,7 @@ mod tests {
     #[ignore]
     fn fala_de_verdade() {
         let base = tempfile::tempdir().unwrap();
-        let dir = dunce::canonicalize(base.path()).unwrap().join("João e Zoë");
+        let dir = base.path().join("João e Zoë");
         let piper = Piper::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("piper"), dir);
         let voice = catalog::find("en_US-kristin-medium").unwrap();
         piper.download(voice, |_| ()).unwrap();

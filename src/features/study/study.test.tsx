@@ -61,6 +61,7 @@ async function open({ items, decks = [deck()], settings, later = [] }: Setup) {
     </ToastProvider>,
   )
   await screen.findByRole('heading', { level: 1 })
+  await act(async () => {}) // o título aparece antes de os atalhos e as vozes estarem prontos
 }
 const heading = () => screen.getByRole('heading', { level: 1 }).textContent
 const user = userEvent.setup()
