@@ -1,0 +1,91 @@
+.reminder-tab .notice {
+  margin-bottom: 14px;
+}
+.reminder-tab fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.reminder-tab fieldset:disabled {
+  opacity: 0.5;
+}
+.reminder-tab fieldset:disabled * {
+  cursor: default;
+}
+.reminder-tab .control {
+  min-width: 150px;
+}
+.reminder-tab .days {
+  display: flex;
+  gap: 7px;
+}
+.reminder-tab .days button {
+  width: 46px;
+  height: 44px;
+  border-radius: var(--r-m);
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 700;
+}
+.reminder-tab .days button[aria-pressed='true'] {
+  background: var(--main);
+  color: #fff;
+}
+.reminder-tab h2 {
+  margin: 22px 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Imita o aviso do Windows, que é escuro nos dois temas do app. */
+.reminder-tab .sample {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 400px;
+  max-width: 100%;
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: #20242f;
+  color: #fff;
+}
+.reminder-tab .sample strong {
+  display: block;
+  font-weight: 700;
+}
+.reminder-tab .sample div > span {
+  font-size: 15px;
+  color: #c9cedb;
+}
+.reminder-tab .sample .icon {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--cover-blue);
+}
+.reminder-tab .sample .icon::before,
+.reminder-tab .sample .icon::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  width: 20px;
+  height: 15px;
+  border-radius: 3px;
+  background: #8fa8ff;
+}
+.reminder-tab .sample .icon::after {
+  top: 17px;
+  left: 14px;
+  background: var(--sun);
+}
+.reminder-tab p {
+  margin-top: 14px;
+  font-size: 15px;
+  color: var(--muted);
+}

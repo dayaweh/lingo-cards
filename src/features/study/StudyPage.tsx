@@ -14,6 +14,7 @@ import { useSettings } from '../../app/settings'
 import { dayRange } from '../../domain/day'
 import { languageOf } from '../../domain/languages'
 import { itemKey, rate, sessionProgress, skip, startSession } from '../../domain/session'
+import { syncReminders } from '../../services/reminders'
 import { stopSpeech } from '../../services/speech'
 import { Button, Dialog, LinkButton } from '../../ui'
 import { CardView } from './CardView'
@@ -117,6 +118,7 @@ function SessionView({
       before: item.schedule,
       after,
     })
+    syncReminders(settings)
     stopSpeech()
     const next = rate(session, rating, after, durationMs, now)
     if (settings.sounds && rating > 1 && next.current) playCorrect()
