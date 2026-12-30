@@ -6,6 +6,8 @@ const options = { retention: 0.9, dayStartHour: 4 }
 const interval = (ms: number) => intervalText({ due: ms, lastReview: 0 } as Schedule)
 const MIN = 60_000
 const DAY = 1440 * MIN
+const learned = (hour: number) => forecast(null, at(10, hour), options)[3]
+const stability = (from: number, to: number) => forecast(learned(from), at(10, to), options)[3].stability
 
 /** Cartão em revisão há `days` dias. */
 const mature = (days: number): Schedule => ({
@@ -56,13 +58,11 @@ describe('previsão', () => {
   })
 
   it('mais memória desejada, intervalo menor', () => {
-    const good = (retention: number) => forecast(mature(100), at(20), { ...options, retention })[3].scheduledDays
-    expect(good(0.95)).toBeLessThan(good(0.8))
+    const [high, low] = [0.95, 0.8].map((retention) => forecast(mature(100), at(20), { ...options, retention })[3])
+    expect(high!.scheduledDays).toBeLessThan(low!.scheduledDays)
   })
 
   it('o dia do cálculo vira às 4h, em qualquer fuso', () => {
-    const learned = (hour: number) => forecast(null, at(10, hour), options)[3]
-    const stability = (from: number, to: number) => forecast(learned(from), at(10, to), options)[3].stability
     // Dentro do mesmo dia de estudo (4h às 28h) a hora não importa.
     const sameDay = stability(5, 6)
     for (let hour = 5; hour < 27; hour++) expect(stability(hour, hour + 1)).toBe(sameDay)

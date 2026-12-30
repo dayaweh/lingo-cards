@@ -22,7 +22,7 @@ export function correct(typed: string, phrase: string): Correction {
   const equal = (i: number, j: number) => a[i]!.toLowerCase() === b[j]!.toLowerCase()
 
   // cost[i][j]: menor número de diferenças entre o que resta de `a` a partir de i e de `b` a partir de j.
-  const cost = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
+  const cost = Array.from({ length: a.length + 1 }, () => Array.from({ length: b.length + 1 }, () => 0))
   for (let i = a.length; i >= 0; i--) {
     for (let j = b.length; j >= 0; j--) {
       if (i === a.length) cost[i]![j] = b.length - j
