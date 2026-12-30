@@ -1,0 +1,227 @@
+[
+ {
+  "id": "en_US-kristin-medium",
+  "name": "Kristin",
+  "locale": "en-US",
+  "label": "Estados Unidos",
+  "license": "Domínio público",
+  "sizeBytes": 63536826,
+  "files": [
+   {
+    "path": "en/en_US/kristin/medium/en_US-kristin-medium.onnx",
+    "size": 63531379,
+    "md5": "5fed42d2296baca042e2bf74785db725"
+   },
+   {
+    "path": "en/en_US/kristin/medium/en_US-kristin-medium.onnx.json",
+    "size": 4968,
+    "md5": "70bc97d350c796c64ea5e4d08241afac"
+   },
+   {
+    "path": "en/en_US/kristin/medium/MODEL_CARD",
+    "size": 479,
+    "md5": "9bfb8192299b34cddf76455f04cb8cd2"
+   }
+  ]
+ },
+ {
+  "id": "en_US-joe-medium",
+  "name": "Joe",
+  "locale": "en-US",
+  "label": "Estados Unidos",
+  "license": "CC0",
+  "sizeBytes": 63228691,
+  "files": [
+   {
+    "path": "en/en_US/joe/medium/en_US-joe-medium.onnx",
+    "size": 63221984,
+    "md5": "8dd388e2a102cbde27ca3fba4e78f488"
+   },
+   {
+    "path": "en/en_US/joe/medium/en_US-joe-medium.onnx.json",
+    "size": 6284,
+    "md5": "52d70146e7b2340ff5fee410f2dc9041"
+   },
+   {
+    "path": "en/en_US/joe/medium/MODEL_CARD",
+    "size": 423,
+    "md5": "6b74715035811ff52524e22559e68f55"
+   }
+  ]
+ },
+ {
+  "id": "en_US-hfc_female-medium",
+  "name": "HFC",
+  "locale": "en-US",
+  "label": "Estados Unidos",
+  "license": "Só uso não comercial",
+  "sizeBytes": 63228900,
+  "files": [
+   {
+    "path": "en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx",
+    "size": 63221984,
+    "md5": "b05125d42b399788c6365fb46a6f7a09"
+   },
+   {
+    "path": "en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx.json",
+    "size": 6385,
+    "md5": "399de0f809c4cd29dba64fcfda96ca62"
+   },
+   {
+    "path": "en/en_US/hfc_female/medium/MODEL_CARD",
+    "size": 531,
+    "md5": "20be09df88e16fbba9ee196e0d4cb610"
+   }
+  ]
+ },
+ {
+  "id": "en_GB-cori-medium",
+  "name": "Cori",
+  "locale": "en-GB",
+  "label": "Reino Unido",
+  "license": "Domínio público",
+  "sizeBytes": 63229509,
+  "files": [
+   {
+    "path": "en/en_GB/cori/medium/en_GB-cori-medium.onnx",
+    "size": 63221984,
+    "md5": "82937b3877db782440eecfe0b8cb204c"
+   },
+   {
+    "path": "en/en_GB/cori/medium/en_GB-cori-medium.onnx.json",
+    "size": 6354,
+    "md5": "01fe92fbeb956e4dec8c996e213cb085"
+   },
+   {
+    "path": "en/en_GB/cori/medium/MODEL_CARD",
+    "size": 1171,
+    "md5": "f9bf47c715cd1c3ec6e6adb89ea8526d"
+   }
+  ]
+ },
+ {
+  "id": "es_MX-ald-medium",
+  "name": "Ald",
+  "locale": "es-MX",
+  "label": "México",
+  "license": "Unlicense",
+  "sizeBytes": 63228624,
+  "files": [
+   {
+    "path": "es/es_MX/ald/medium/es_MX-ald-medium.onnx",
+    "size": 63221984,
+    "md5": "3b9af44658b3912214dd6397d5089764"
+   },
+   {
+    "path": "es/es_MX/ald/medium/es_MX-ald-medium.onnx.json",
+    "size": 6173,
+    "md5": "c2d1d1645f4b64eb0b18692fda751d81"
+   },
+   {
+    "path": "es/es_MX/ald/medium/MODEL_CARD",
+    "size": 467,
+    "md5": "f98cbac0e874049b1d71b7703d7beffc"
+   }
+  ]
+ },
+ {
+  "id": "es_MX-claude-high",
+  "name": "Claude",
+  "locale": "es-MX",
+  "label": "México",
+  "license": "Apache 2.0",
+  "sizeBytes": 63127519,
+  "files": [
+   {
+    "path": "es/es_MX/claude/high/es_MX-claude-high.onnx",
+    "size": 63122309,
+    "md5": "cb1966e0ff20ca3aa010f6c9a0ce296a"
+   },
+   {
+    "path": "es/es_MX/claude/high/es_MX-claude-high.onnx.json",
+    "size": 4963,
+    "md5": "36882201922fabb409f18d284af3eddd"
+   },
+   {
+    "path": "es/es_MX/claude/high/MODEL_CARD",
+    "size": 247,
+    "md5": "bca99dc9b9a6c8f2f8563d73d52c4a3b"
+   }
+  ]
+ },
+ {
+  "id": "es_ES-davefx-medium",
+  "name": "Davefx",
+  "locale": "es-ES",
+  "label": "Espanha",
+  "license": "CC0",
+  "sizeBytes": 63228577,
+  "files": [
+   {
+    "path": "es/es_ES/davefx/medium/es_ES-davefx-medium.onnx",
+    "size": 63221984,
+    "md5": "0e0aa6d60c4cf692f86c27ee31801e01"
+   },
+   {
+    "path": "es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json",
+    "size": 6175,
+    "md5": "8e9cb5395dc87dea98b87406b407c963"
+   },
+   {
+    "path": "es/es_ES/davefx/medium/MODEL_CARD",
+    "size": 418,
+    "md5": "77d758f38c638617a6c3609ba2357956"
+   }
+  ]
+ },
+ {
+  "id": "fr_FR-siwis-medium",
+  "name": "Siwis",
+  "locale": "fr-FR",
+  "label": "França",
+  "license": "CC BY 4.0",
+  "sizeBytes": 63228855,
+  "files": [
+   {
+    "path": "fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
+    "size": 63221984,
+    "md5": "bb8456dcd54ce8143ee62c19bf2d4b41"
+   },
+   {
+    "path": "fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json",
+    "size": 6369,
+    "md5": "9b6d1fac88510aa90c0cfc5a74e224fe"
+   },
+   {
+    "path": "fr/fr_FR/siwis/medium/MODEL_CARD",
+    "size": 502,
+    "md5": "e91cf50daa58d5ef95d1c8fe3caf2099"
+   }
+  ]
+ },
+ {
+  "id": "fr_FR-gilles-medium",
+  "name": "Gilles",
+  "locale": "fr-FR",
+  "label": "França",
+  "license": "CC0",
+  "sizeBytes": 63228969,
+  "files": [
+   {
+    "path": "fr/fr_FR/gilles/medium/fr_FR-gilles-medium.onnx",
+    "size": 63221984,
+    "md5": "2e7bb19505065fe3bb35a5c57b91d7ae"
+   },
+   {
+    "path": "fr/fr_FR/gilles/medium/fr_FR-gilles-medium.onnx.json",
+    "size": 6390,
+    "md5": "a55b6d2966c571aab22feaa238651bfa"
+   },
+   {
+    "path": "fr/fr_FR/gilles/medium/MODEL_CARD",
+    "size": 595,
+    "md5": "62ecb6dd2eff5790a2849899c1bee982"
+   }
+  ]
+ }
+]
