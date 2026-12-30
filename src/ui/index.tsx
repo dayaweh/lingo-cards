@@ -262,16 +262,18 @@ export function Cover({ word, color, size, flat }: { word: string; color: CoverC
 
 /**
  * Janela modal. `Esc` e o botão de cancelar chamam `onClose`.
- * O foco começa na opção que não perde nada: o botão principal ou, se ele for de excluir, o cancelar.
+ * O foco começa na opção que não perde nada: o botão principal ou, se ele for de excluir ou `risky`, o cancelar.
  */
 export function Dialog({
   title,
   onClose,
   children,
   actions,
+  risky,
 }: {
   title: string
   onClose: () => void
+  risky?: boolean
   children?: ReactNode
   actions: ReactNode
 }) {
@@ -280,9 +282,10 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
-    dialog.querySelector<HTMLElement>('.actions .btn:not(.danger)')?.focus()
+    const main = risky ? null : dialog.querySelector<HTMLElement>('.actions .btn:not(.danger)')
+    ;(main ?? dialog.querySelector<HTMLElement>('.actions button'))?.focus()
     return () => dialog.close()
-  }, [])
+  }, [risky])
   return (
     <dialog
       ref={ref}
