@@ -172,6 +172,7 @@ function RestoreDialog({ backup, onClose }: { backup: BackupInfo; onClose: () =>
   return (
     <Dialog
       title="Restaurar este backup?"
+      risky
       onClose={() => !restoring && onClose()}
       actions={
         <>

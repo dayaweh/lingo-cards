@@ -1,6 +1,5 @@
 // Exemplo, CSV, backup e restauração no app real, só com o teclado.
 //   node scripts/dados.mjs [pasta para as fotos] [largura] [altura]
-// Precisa da aba "Seus dados" ligada em SettingsPage (parte D).
 // As janelas de arquivo do Windows são respondidas por LINGO_PICK_DIR (só existe na compilação de teste).
 import fs from 'node:fs'
 import os from 'node:os'

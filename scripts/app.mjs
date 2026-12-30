@@ -127,8 +127,8 @@ export async function openApp({ dataDir, voices = [], width = 1200, height = 760
     click,
     press,
     fill,
-    text: () => evaluate('document.body.innerText'),
-    waitText: (t, timeout) => until(`document.body.innerText.includes(${JSON.stringify(t)})`, timeout),
+    text: () => evaluate("document.body?.innerText ?? ''"),
+    waitText: (t, timeout) => until(`!!document.body?.innerText.includes(${JSON.stringify(t)})`, timeout),
     shot: async (file) => fs.writeFileSync(file, Buffer.from((await send('Page.captureScreenshot')).data, 'base64')),
     /** Fecha o app. `keep` mantém a pasta de dados para reabrir. */
     close: async ({ keep = false } = {}) => {

@@ -43,6 +43,8 @@ it('cancelar a confirmação ou a janela não muda nada', async () => {
   await click('Escolher arquivo')
   expect(screen.queryByText('Restaurar este backup?')).toBeNull()
   await click('Escolher arquivo')
+  // Um Enter apressado não pode trocar os dados.
+  expect((await screen.findByText('Cancelar')).matches(':focus')).toBe(true)
   await click('Cancelar')
   expect(screen.queryByText('Restaurar este backup?')).toBeNull()
   expect(restoreBackup).not.toHaveBeenCalled()
