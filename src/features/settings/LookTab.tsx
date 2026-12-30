@@ -3,7 +3,7 @@ import type { Theme } from '../../domain/settings'
 import { Segmented, SettingRow, Toggle } from '../../ui'
 
 const themes: { value: Theme; label: string }[] = [
-  { value: 'system', label: 'Do Windows' },
+  { value: 'system', label: 'Do sistema' },
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Escuro' },
 ]

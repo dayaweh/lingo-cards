@@ -200,7 +200,8 @@ function ModeMenu() {
         Escolher um modo
       </button>
       {open && (
-        <ul ref={list}>
+        // No Mac, apertar o mouse num botão tira o foco daqui, e o menu fecharia antes do clique.
+        <ul ref={list} role="presentation" onMouseDown={(e) => e.preventDefault()}>
           {allModes.map((mode, i) => {
             const count = counts?.[i] ?? null
             return (

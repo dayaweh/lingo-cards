@@ -14,7 +14,6 @@ use std::{
     thread,
     time::Duration,
 };
-use windows::{core::HSTRING, Win32::Storage::FileSystem::GetDiskFreeSpaceExW};
 
 /// Limita a espera por cada pedaço, não o download inteiro: conexão lenta pode demorar o que precisar.
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
@@ -141,16 +140,31 @@ fn corrupt() -> AppError {
 fn write_error(e: std::io::Error) -> AppError {
     match e.kind() {
         ErrorKind::StorageFull => AppError::new(ErrorCode::Internal, "O disco encheu durante o download."),
-        ErrorKind::PermissionDenied => AppError::new(ErrorCode::Internal, "O Windows não deixou gravar na pasta de vozes."),
+        ErrorKind::PermissionDenied => AppError::new(ErrorCode::Internal, "O sistema não deixou gravar na pasta de vozes."),
         _ => e.into(),
     }
 }
 
+#[cfg(windows)]
+fn free_space(dir: &Path) -> Option<u64> {
+    use windows::{core::HSTRING, Win32::Storage::FileSystem::GetDiskFreeSpaceExW};
+    let mut free = 0;
+    unsafe { GetDiskFreeSpaceExW(&HSTRING::from(dir), Some(&mut free), None, None) }.ok()?;
+    Some(free)
+}
+
+#[cfg(unix)]
+#[allow(clippy::unnecessary_cast)] // o tamanho dos campos muda entre o Mac e o Linux
+fn free_space(dir: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
+    let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
+    (unsafe { libc::statvfs(dir.as_ptr(), &mut stat) } == 0).then(|| stat.f_bavail as u64 * stat.f_frsize as u64)
+}
+
 pub fn check_space(dir: &Path, needed: u64) -> Result<()> {
-    let mut free = u64::MAX;
-    // Se o Windows não souber dizer, a gravação acusa a falta de espaço.
-    let _ = unsafe { GetDiskFreeSpaceExW(&HSTRING::from(dir), Some(&mut free), None, None) };
-    if free < needed {
+    // Se o sistema não souber dizer, a gravação acusa a falta de espaço.
+    if free_space(dir).is_some_and(|free| free < needed) {
         let megabytes = needed.div_ceil(1_000_000);
         return Err(AppError::new(
             ErrorCode::Internal,

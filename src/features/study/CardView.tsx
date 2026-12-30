@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Download, Plus, X } from 'lucide-react'
 import { toAppError, type AppError, type Deck, type Rating, type Schedule, type StudyItem } from '../../api'
+import { ctrl } from '../../app/platform'
 import { useSettings } from '../../app/settings'
 import { correct, type Correction } from '../../domain/dictation'
 import { megabytes } from '../../domain/format'
@@ -9,6 +10,7 @@ import { languageName } from '../../domain/languages'
 import { cardDuration } from '../../domain/session'
 import { playSpeech, stopSpeech } from '../../services/speech'
 import { Button, LinkButton, Notice, SpeakButton } from '../../ui'
+import { useGrow } from '../../ui/grow'
 import { AudioButtons, KeyHint, NoVoiceButton, StudyFooter, StudyHeader, textSize, useCardAudio } from './parts'
 import { useShortcuts } from './shortcuts'
 import { accentName, installedVoice, voiceToDownload, type useVoices } from './voice'
@@ -46,6 +48,7 @@ export function CardView({ item, deck, voices, progress, silent, unplayable, pau
   const [failure, setFailure] = useState<{ rating: Rating; error: AppError } | null>(null)
   const saving = useRef(false)
   const root = useRef<HTMLDivElement>(null)
+  const typing = useGrow(typed)
 
   const isLanguage = deck.kind === 'language'
   const voice = installedVoice(deck, voices.voices, settings.defaultVoices)
@@ -174,7 +177,7 @@ export function CardView({ item, deck, voices, progress, silent, unplayable, pau
     read: isLanguage ? 'Entendeu o que a frase diz?' : deck.name,
     listen: 'O texto aparece na resposta',
     produce: 'Falou a frase inteira?',
-    dictation: settings.showShortcuts ? 'R só funciona fora do campo. Aqui, use Ctrl + R' : null,
+    dictation: settings.showShortcuts ? `R só funciona fora do campo. Aqui, use ${ctrl} + R` : null,
   }[mode]
   const size = mode === 'dictation' ? textSize('', 72) : textSize(front.title, 84)
 
@@ -210,6 +213,7 @@ export function CardView({ item, deck, voices, progress, silent, unplayable, pau
         {mode === 'dictation' && !blocked && (
           <div className="dictation-field">
             <textarea
+              ref={typing}
               rows={1}
               value={typed}
               onChange={(e) => setTyped(e.target.value)}

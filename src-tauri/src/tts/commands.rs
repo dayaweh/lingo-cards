@@ -1,5 +1,5 @@
-use super::{catalog, catalog::VoiceStatus, clean_text, piper::Piper, system, system::SystemVoices, TtsProvider};
-use crate::error::Result;
+use super::{catalog, catalog::VoiceStatus, clean_text, piper::Piper, TtsProvider, SYSTEM_PREFIX};
+use crate::error::{AppError, ErrorCode, Result};
 use serde::Serialize;
 use tauri::{ipc::Response, AppHandle, Emitter, State};
 
@@ -15,11 +15,20 @@ struct VoiceProgress {
     total: u64,
 }
 
-/// As do Windows vêm depois: a primeira de cada variante é a sugerida para um baralho novo.
+#[cfg(windows)]
+fn system() -> Option<super::system::SystemVoices> {
+    Some(super::system::SystemVoices)
+}
+#[cfg(not(windows))]
+fn system() -> Option<Piper> {
+    None
+}
+
+/// As do sistema vêm depois: a primeira de cada variante é a sugerida para um baralho novo.
 #[tauri::command]
 pub async fn list_voices(piper: State<'_, Piper>) -> Result<Vec<VoiceStatus>> {
     let piper = piper.inner().clone();
-    blocking(move || Ok([piper.list(), SystemVoices.list()].concat())).await
+    blocking(move || Ok([piper.list(), system().map_or_else(Vec::new, |s| s.list())].concat())).await
 }
 
 /// Avisa o andamento pelo evento `voice-progress`. `conflict` se a voz já estiver sendo baixada.
@@ -60,11 +69,12 @@ pub async fn synthesize(piper: State<'_, Piper>, voice_id: String, text: String,
     let piper = piper.inner().clone();
     blocking(move || {
         let text = clean_text(&text)?;
-        if voice_id.starts_with(system::PREFIX) {
-            SystemVoices.synthesize(&voice_id, &text, slow)
-        } else {
-            piper.synthesize(&voice_id, &text, slow)
+        if !voice_id.starts_with(SYSTEM_PREFIX) {
+            return piper.synthesize(&voice_id, &text, slow);
         }
+        // Um backup feito no Windows pode trazer uma voz que só existe lá.
+        let missing = || AppError::new(ErrorCode::NoVoice, "Esta voz não existe neste computador.");
+        system().ok_or_else(missing)?.synthesize(&voice_id, &text, slow)
     })
     .await
     .map(Response::new)

@@ -19,7 +19,7 @@ const voice = (id: string, label: string, installed = false, license = 'CC0'): V
   installed,
 })
 const windows: Voice = {
-  ...voice('pt_BR-Maria-x', 'Brasil', true, 'Do Windows'),
+  ...voice('pt_BR-Maria-x', 'Brasil', true, 'Do sistema'),
   id: 'system:maria',
   sizeBytes: 0,
 }
@@ -148,7 +148,7 @@ describe('Vozes', () => {
 
   it('a voz do Windows não pode ser apagada', async () => {
     open({ name: 'voices', language: 'pt' })
-    await screen.findByText('Voz do Windows')
+    await screen.findByText('Voz do sistema')
     expect(within(row('Maria')).queryByRole('button', { name: /Apagar/ })).toBeNull()
   })
 
@@ -300,6 +300,18 @@ describe('Voz padrão', () => {
     await choose()
     await act(async () => finish[joe.id]!())
     await waitFor(() => expect(badge('Joe')).toBeTruthy())
+  })
+
+  it('vale a última escolha, mesmo se a voz anterior terminar de baixar depois', async () => {
+    open({ name: 'voices' })
+    await screen.findByText('Joe')
+    for (const name of ['Joe', 'Kristin']) {
+      await userEvent.click(screen.getByRole('button', { name: `Mais opções de ${name}` }))
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Usar como padrão' }))
+    }
+    await waitFor(() => expect(api.setDefaultVoice).toHaveBeenCalledTimes(1))
+    await act(async () => finish[joe.id]!())
+    expect(vi.mocked(api.setDefaultVoice).mock.calls).toEqual([['en-US', kristin.id]])
   })
 
   it('o menu funciona pelo teclado e devolve o foco', async () => {

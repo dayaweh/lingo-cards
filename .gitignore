@@ -4,9 +4,10 @@ target/
 .worktrees/
 design/.script.json
 design/.pos.json
-# Motor de voz e vozes: gerados por scripts/build-piper.ps1 ou baixados pelo app
+# Motor de voz e vozes: gerados por scripts/build-piper.ps1 ou .sh ou baixados pelo app
 src-tauri/piper/
 *.onnx
 *.log
 .env*
 src-tauri/gen/
+instaladores/

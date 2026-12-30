@@ -161,11 +161,30 @@ fn choose_save(app: &AppHandle, name: &str, label: &str, extension: &str) -> Opt
     if let Some(dir) = test_dir() {
         return dir.exists().then(|| dir.join(name));
     }
-    dialog(app, label, &[extension])
+    let path = dialog(app, label, &[extension])
         .set_file_name(name)
         .blocking_save_file()?
         .into_path()
-        .ok()
+        .ok()?;
+    Some(with_extension(path, extension))
+}
+
+/// No Linux a janela não põe a extensão, e sem ela o arquivo não apareceria na hora de abrir.
+/// A janela só perguntou sobre o nome digitado, então o novo nome nunca troca um arquivo que já existe.
+fn with_extension(path: PathBuf, extension: &str) -> PathBuf {
+    if path.extension().is_some_and(|e| e.eq_ignore_ascii_case(extension)) {
+        return path;
+    }
+    let named = |end: &str| {
+        let mut name = path.clone().into_os_string();
+        name.push(format!("{end}.{extension}"));
+        PathBuf::from(name)
+    };
+    let mut numbered = (2..).map(|n| named(&format!(" ({n})")));
+    Some(named(""))
+        .filter(|p| !p.exists())
+        .or_else(|| numbered.find(|p| !p.exists()))
+        .unwrap_or(path)
 }
 
 fn invalid(message: &str) -> AppError {
@@ -751,6 +770,16 @@ mod tests {
         assert!(read_csv(&path).is_ok());
         fs::write(&path, vec![b'a'; MAX_CSV as usize + 1]).unwrap();
         assert_eq!(read_csv(&path).unwrap_err().code, ErrorCode::Invalid);
+    }
+
+    #[test]
+    fn completa_a_extensao_sem_trocar_outro_arquivo() {
+        let dir = tempfile::tempdir().unwrap();
+        let at = |name: &str| dir.path().join(name);
+        assert_eq!(with_extension(at("a.DB"), "db"), at("a.DB"));
+        assert_eq!(with_extension(at("meu backup 1.2"), "db"), at("meu backup 1.2.db"));
+        fs::write(at("b.db"), "").unwrap();
+        assert_eq!(with_extension(at("b"), "db"), at("b (2).db"));
     }
 
     #[test]

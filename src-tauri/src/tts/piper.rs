@@ -33,6 +33,10 @@ pub struct Piper {
 impl Piper {
     /// Abre as pastas do app e apaga o que ficou pela metade na última vez.
     pub fn new(engine: PathBuf, data: PathBuf) -> Self {
+        // Um caminho pode vir com o nome curto do Windows (JOAO~1), e aí `relative` não veria a parte em comum.
+        let full = |dir: PathBuf| dunce::canonicalize(&dir).unwrap_or(dir);
+        let _ = fs::create_dir_all(&data);
+        let (engine, data) = (full(engine), full(data));
         let (voices, audio) = (data.join("voices"), data.join("audio"));
         remove_partials(&voices);
         remove_partials(&audio);
@@ -129,15 +133,16 @@ impl Piper {
         let length = tuned("length_scale", 1.0) * if slow { SLOW } else { 1.0 };
 
         let part = self.cache.temp();
-        let mut command = Command::new(self.engine.join("piper_exe.exe"));
+        let mut command = Command::new(self.engine.join(format!("piper_exe{}", std::env::consts::EXE_SUFFIX)));
         command
-            .current_dir(&self.engine)
+            // Na pasta das vozes: com o app em outro disco, só o caminho dele fica inteiro.
+            .current_dir(&self.voices)
             .arg("--espeak_data")
-            .arg("espeak-ng-data")
+            .arg(relative(&self.voices, &self.engine.join("espeak-ng-data")))
             .arg("--model")
-            .arg(relative(&self.engine, &model))
+            .arg(relative(&self.voices, &model))
             .arg("--output_file")
-            .arg(relative(&self.engine, &part.0))
+            .arg(relative(&self.voices, &part.0))
             .arg("--length_scale")
             .arg(length.to_string())
             .arg("--noise_scale")
@@ -171,7 +176,11 @@ impl TtsProvider for Piper {
 /// Roda o motor com `input` na entrada e devolve o que ele escreveu em stderr. Encerra se passar do tempo.
 fn run(mut command: Command, input: &str, timeout: Duration) -> Result<String> {
     let failed = |message: String| AppError::new(ErrorCode::Internal, message);
+    #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // sem janela de console
+                                                                                      // As bibliotecas do motor ficam ao lado dele; as do AppImage são só para a janela.
+    #[cfg(target_os = "linux")]
+    command.env_remove("LD_LIBRARY_PATH");
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -493,16 +502,39 @@ mod tests {
 
     #[test]
     fn encerra_o_motor_travado() {
-        let mut stuck = Command::new("ping");
-        stuck.args(["-n", "30", "127.0.0.1"]);
+        let shell = |windows: &[&str], unix: &str| {
+            let mut command = Command::new(if cfg!(windows) { windows[0] } else { "sh" });
+            if cfg!(windows) {
+                command.args(&windows[1..]);
+            } else {
+                command.args(["-c", unix]);
+            }
+            command
+        };
+        let stuck = shell(&["ping", "-n", "30", "127.0.0.1"], "exec sleep 30");
         let start = Instant::now();
         let error = run(stuck, "", Duration::from_millis(200)).unwrap_err();
         assert!(error.message.contains("demorou demais"));
         assert!(start.elapsed() < Duration::from_secs(5));
-        let mut failing = Command::new("cmd");
-        failing.args(["/c", "echo motivo 1>&2 & exit 3"]);
+        let failing = shell(&["cmd", "/c", "echo motivo 1>&2 & exit 3"], "echo motivo >&2; exit 3");
         let message = run(failing, "", TIMEOUT).unwrap_err().message;
         assert!(message.contains("falhou") && !message.contains("motivo"), "{message}");
+    }
+
+    /// Baixa uma voz de verdade e fala, numa pasta com acento e espaço. Precisa de internet e do motor compilado.
+    ///   cargo test --lib -- --ignored fala_de_verdade
+    #[test]
+    #[ignore]
+    fn fala_de_verdade() {
+        let base = tempfile::tempdir().unwrap();
+        let dir = base.path().join("João e Zoë");
+        let piper = Piper::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("piper"), dir);
+        let voice = catalog::find("en_US-kristin-medium").unwrap();
+        piper.download(voice, |_| ()).unwrap();
+        let normal = piper.synthesize(&voice.id, "Hello, how are you today?", false).unwrap();
+        let slow = piper.synthesize(&voice.id, "Hello, how are you today?", true).unwrap();
+        println!("normal {} bytes, devagar {} bytes", normal.len(), slow.len());
+        assert!(normal.len() > 50_000 && slow.len() > normal.len());
     }
 
     /// As nove vozes da prova original, lidas da pasta do app (baixa as que faltarem). Os áudios vão para uma

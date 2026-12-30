@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Languages, Trash, Volume2 } from 'lucide-react'
 import { api, toAppError, type AppError, type Card, type CardInput, type Deck, type Voice } from '../../api'
 import { useLeaveGuard } from '../../app/LeaveGuard'
+import { ctrl, hasCtrl } from '../../app/platform'
 import { useRouter } from '../../app/router'
 import { useSettings } from '../../app/settings'
 import { TopBar } from '../../app/TopBar'
 import { languageName } from '../../domain/languages'
 import { useVoiceDownloads } from '../../services/voiceDownloads'
+import { installedVoice } from '../study/voice'
 import { Button, LinkButton, Notice, SpeakButton, TextArea, TextField } from '../../ui'
 import { findDeck, LoadError, useLoad } from '../../app/useLoad'
 import { DeleteCard } from './DeleteCard'
@@ -68,8 +70,9 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
 
   const locale = deck.locale
   const { isInstalled } = useVoiceDownloads()
-  const voice = voices?.find((v) => v.id === deck.voiceId)
-  const canSpeak = !!deck.voiceId && (!voices || (!!voice && isInstalled(voice)))
+  const { defaultVoices } = useSettings().settings
+  const usable = voices?.map((v) => ({ ...v, installed: isInstalled(v) }))
+  const voiceId = usable ? (installedVoice(deck, usable, defaultVoices)?.id ?? null) : deck.voiceId
   const dirty = (Object.keys(fields) as (keyof Fields)[]).some((k) => fields[k] !== saved[k])
   const { askToLeave, leaveDialog } = useLeaveGuard(dirty, 'O que você mudou neste cartão será perdido.')
 
@@ -169,7 +172,7 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
       className="form-flow"
       role="presentation"
       onKeyDown={(e) => {
-        if (e.key !== 'Enter' || !e.ctrlKey || e.repeat || deleting || leaveDialog) return
+        if (e.key !== 'Enter' || !hasCtrl(e) || e.repeat || deleting || leaveDialog) return
         e.preventDefault()
         void save()
       }}
@@ -190,15 +193,15 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
                 {...bind('front')}
               />
               {locale &&
-                (canSpeak && fields.front.trim() ? (
-                  <SpeakButton voiceId={deck.voiceId} text={fields.front.trim()} />
+                (voiceId && fields.front.trim() ? (
+                  <SpeakButton voiceId={voiceId} text={fields.front.trim()} />
                 ) : (
                   <button
                     type="button"
                     className="speak"
                     disabled
                     aria-label="Ouvir"
-                    title={canSpeak ? 'Escreva a frente para ouvir' : 'A voz deste baralho ainda não foi baixada'}
+                    title={voiceId ? 'Escreva a frente para ouvir' : 'A voz deste baralho ainda não foi baixada'}
                   >
                     <Volume2 aria-hidden />
                   </button>
@@ -262,7 +265,10 @@ function CardForm({ deck, card, voices, front }: { deck: Deck; card?: Card; voic
             Excluir cartão
           </LinkButton>
         ) : (
-          <output className="muted">{justSaved && 'Cartão salvo. '}Ctrl + Enter salva e abre o próximo</output>
+          <output className="muted">
+            {justSaved && 'Cartão salvo. '}
+            {ctrl} + Enter salva e abre o próximo
+          </output>
         )}
         <LinkButton className="push" onClick={askToLeave}>
           Cancelar

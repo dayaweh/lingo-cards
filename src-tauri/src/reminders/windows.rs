@@ -1,7 +1,7 @@
 //! Avisos agendados no próprio Windows: chegam mesmo com o app fechado.
+use super::{now, Reminder, HOUR};
 use crate::error::{AppError, ErrorCode};
-use std::sync::{Mutex, PoisonError};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::Path;
 use windows::core::Interface;
 use windows::{
     core::{Result, HSTRING},
@@ -9,27 +9,6 @@ use windows::{
     Foundation::{DateTime, IReference, PropertyValue},
     UI::Notifications::{NotificationSetting, ScheduledToastNotification, ToastNotification, ToastNotificationManager, ToastNotifier},
 };
-
-const APP_ID: &str = "io.github.dayaweh.lingocards";
-const TEST_APP_ID: &str = "io.github.dayaweh.lingocards.teste";
-const HOUR: i64 = 3_600_000;
-
-#[derive(serde::Deserialize)]
-pub struct Reminder {
-    /// Milissegundos UTC.
-    pub at: i64,
-    pub title: String,
-    pub body: String,
-}
-
-/// Com pasta de dados de teste, os lembretes reais ficam intocados. E, como um aviso agendado chega mesmo
-/// depois de o teste acabar, só o teste que pede com `LINGO_TEST_REMINDERS` agenda, e ele limpa no fim.
-fn app_id() -> Option<HSTRING> {
-    if !cfg!(debug_assertions) || std::env::var_os("LINGO_DATA_DIR").is_none() {
-        return Some(APP_ID.into());
-    }
-    std::env::var_os("LINGO_TEST_REMINDERS").map(|_| TEST_APP_ID.into())
-}
 
 fn notifier(app_id: &HSTRING) -> Result<ToastNotifier> {
     windows_registry::CURRENT_USER
@@ -90,7 +69,7 @@ fn apply(notifier: &ToastNotifier, app_id: &HSTRING, reminders: &[Reminder]) -> 
     let mut leftover: Vec<_> = notifier.GetScheduledToastNotifications()?.into_iter().collect();
     // Com algum aviso já na agenda, o Windows conhece o app e o primer é desnecessário.
     let first_time = leftover.is_empty();
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64;
+    let now = now();
     let mut missing = Vec::new();
     for reminder in reminders {
         match leftover.iter().position(|t| is_same(t, reminder).unwrap_or(false)) {
@@ -119,16 +98,12 @@ fn apply(notifier: &ToastNotifier, app_id: &HSTRING, reminders: &[Reminder]) -> 
     removed.into_iter().collect()
 }
 
-/// Troca os lembretes agendados pelos recebidos. Pode ser chamado à vontade: o que não mudou fica como está.
-#[tauri::command(async)]
-pub fn sync_reminders(reminders: Vec<Reminder>) -> crate::error::Result<()> {
-    static TURN: Mutex<()> = Mutex::new(());
-    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    let Some(app_id) = app_id() else { return Ok(()) };
+pub fn sync(id: &str, reminders: &[Reminder], _plan: &Path) -> crate::error::Result<()> {
+    let app_id = HSTRING::from(id);
     let fail = |e| AppError::from(format!("O Windows não aceitou o agendamento: {e}"));
 
     let notifier = notifier(&app_id).map_err(fail)?;
-    let result = apply(&notifier, &app_id, &reminders);
+    let result = apply(&notifier, &app_id, reminders);
     // Lida depois: um app que nunca avisou ainda não tem essa configuração.
     let blocked = notifier.Setting().is_ok_and(|s| s != NotificationSetting::Enabled);
     if blocked && !reminders.is_empty() {
@@ -159,7 +134,7 @@ mod tests {
 
     #[test]
     fn reconhece_o_que_ja_esta_agendado() {
-        let at = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64 + HOUR;
+        let at = now() + HOUR;
         let toast = scheduled(&reminder(at, "12 cartões & <sequência>")).unwrap();
         assert!(is_same(&toast, &reminder(at, "12 cartões & <sequência>")).unwrap());
         assert!(!is_same(&toast, &reminder(at, "11 cartões")).unwrap());

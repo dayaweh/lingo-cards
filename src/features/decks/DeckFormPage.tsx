@@ -11,6 +11,7 @@ import {
   type Mode,
   type Voice,
 } from '../../api'
+import { useLeaveGuard } from '../../app/LeaveGuard'
 import { useRouter } from '../../app/router'
 import { useSettings } from '../../app/settings'
 import { useToast } from '../../app/toast'
@@ -92,6 +93,11 @@ function DeckForm({ deck, voices, kind, locale }: { deck?: Deck; voices: Voice[]
   useEffect(() => {
     if (!deck) form.current?.querySelector<HTMLInputElement>('[name=name]')?.focus()
   }, [deck])
+
+  const [start] = useState(input)
+  const dirty =
+    JSON.stringify(input) !== JSON.stringify(start) || ownWord !== deck?.coverWord || ownColor !== deck?.coverColor
+  const { askToLeave, leaveDialog } = useLeaveGuard(dirty, 'O que você mudou neste baralho será perdido.')
 
   const change = (part: Partial<DeckInput>) => setInput((i) => ({ ...i, ...part }))
   const isLanguage = input.kind === 'language'
@@ -237,13 +243,14 @@ function DeckForm({ deck, voices, kind, locale }: { deck?: Deck; voices: Voice[]
         ) : (
           isLanguage && <span className="muted">Os modos de estudo podem ser mudados depois.</span>
         )}
-        <LinkButton className="push" onClick={back}>
+        <LinkButton className="push" onClick={askToLeave}>
           Cancelar
         </LinkButton>
         <Button type="submit" disabled={saving}>
           {deck ? 'Salvar' : 'Criar baralho'}
         </Button>
       </footer>
+      {leaveDialog}
       {deck && deleting && (
         <DeleteDeck
           deck={deck}

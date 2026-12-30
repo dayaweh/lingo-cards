@@ -94,3 +94,15 @@ it('baralho geral que vira de idioma ganha a voz sugerida', async () => {
     ),
   )
 })
+
+it('pergunta antes de perder um baralho preenchido, e só nesse caso', async () => {
+  mockApi({ listVoices: async () => voices })
+  renderPage(<DeckFormPage />)
+  await user.type(await screen.findByLabelText('Nome'), 'Viagem')
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(screen.getByText('O que você mudou neste baralho será perdido.')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Continuar editando' }))
+  await user.clear(screen.getByLabelText('Nome'))
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(await destination()).toEqual({ name: 'home' })
+})

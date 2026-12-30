@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, toAppError, type AppError, type Deck, type PickedText } from '../../api'
+import { useLeaveGuard } from '../../app/LeaveGuard'
 import { useRouter } from '../../app/router'
 import { useToast } from '../../app/toast'
 import { TopBar } from '../../app/TopBar'
@@ -79,9 +80,13 @@ const extraFields: [CsvField, string][] = [
 const pageSize = 100
 
 function Import({ deck, existing, file, name }: { deck: Deck; existing: Set<string>; file: CsvFile; name: string }) {
-  const { back, replace } = useRouter()
+  const { replace } = useRouter()
   const toast = useToast()
   const [columns, setColumns] = useState(file.columns)
+  const { askToLeave, leaveDialog } = useLeaveGuard(
+    columns !== file.columns,
+    'As colunas que você escolheu serão perdidas.',
+  )
   const [onlyProblems, setOnlyProblems] = useState(false)
   const [shown, setShown] = useState(pageSize)
   const [failure, setFailure] = useState<AppError>()
@@ -174,13 +179,14 @@ function Import({ deck, existing, file, name }: { deck: Deck; existing: Set<stri
       </main>
       <footer className="form-footer import-footer">
         <output>{summary}</output>
-        <LinkButton className="push" onClick={back}>
+        <LinkButton className="push" onClick={askToLeave}>
           Cancelar
         </LinkButton>
         <Button disabled={!ready.length || saving} onClick={create}>
           {ready.length ? `Importar ${plural(ready.length, 'cartão', 'cartões')}` : 'Importar cartões'}
         </Button>
       </footer>
+      {leaveDialog}
     </>
   )
 }

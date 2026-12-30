@@ -100,3 +100,25 @@ it('exclui só depois de confirmar', async () => {
   await waitFor(() => expect(deleteCard).toHaveBeenCalledWith(5))
   await waitFor(() => expect(screen.queryByText('Excluir este cartão?')).toBeNull())
 })
+
+it('com a voz do baralho só em outro computador, usa a instalada do mesmo sotaque', async () => {
+  mockApi({
+    listDecks: async () => [deck(1, { voiceId: 'system:Zira' })],
+    listCards: async () => [card(1, 'Hi')],
+    listVoices: async () => [
+      {
+        id: 'us',
+        name: 'Kristin',
+        locale: 'en-US',
+        label: 'Estados Unidos',
+        license: 'CC0',
+        sizeBytes: 1,
+        files: [],
+        installed: true,
+      },
+    ],
+  })
+  renderPage(<DeckPage deckId={1} />)
+  expect(await screen.findByText(/voz Kristin/)).toBeTruthy()
+  expect(await screen.findByRole('button', { name: /^Ouvir/ })).toBeTruthy()
+})
